@@ -11,7 +11,7 @@
 mise -C release-test install  # 一次性预装矩阵里的全部 DSH 版本（不激活；没 mise 可跳过，测试会自动回退 npm）
 npm run test:release          # declared 矩阵：钉版 CLI + 隔离 DSH_HOME + 真实 dsh web + HTTP/日志探针
 npm run test:release:all      # 连 advisory 观察项一起跑
-node release-test/run.mjs --only 0.2.1-rc.2   # 只跑一个版本（调试用，不能当发版依据）
+node release-test/run.mjs --only 0.3.0-rc.1   # 只跑一个版本（调试用，不能当发版依据）
 npm run support:matrix        # 重新生成 doc/SUPPORT-MATRIX.md（矩阵或证据变了就重生成；会先刷新证据摘要）
 npm run support:check         # 校验结构：生成物 vs 已提交的 matrix.json + evidence-summary.json（CI 用）
 npm run support:evidence      # 校验证据摘要是否落后于本机 .release-test/reports（没有报告就跳过）
