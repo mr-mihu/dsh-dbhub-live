@@ -6,27 +6,32 @@
 > 重新生成：`node release-test/support-matrix.mjs --write`　校验结构：`--check`　校验证据是否过期（仅本机有报告时）：`--check-evidence`
 
 - 插件版本：`6.2.0`
-- 矩阵指纹：`39f0447fcb90`（证据摘要按当前矩阵盖章；增减 target 后必须重跑 `--write`）
-- 最近一次完整测试：`20261127-103120-39f044`（2026-11-27T02:31:59.989Z，green）
-- 最近一次 AI 判定：pass — dsh-dbhub-live maintainer (agent) @ 2026-11-27T02:40:00.000Z
-- 声明范围：0.2.1-rc.2 起至 0.2.2-rc.5（0.2.1 / 0.2.2，含预发布）
+- 矩阵指纹：`55539443a694`（证据摘要按当前矩阵盖章；增减 target 后必须重跑 `--write`）
+- 最近一次完整测试：`20261214-112706-555394`（2026-12-14T03:27:47.123Z，green）
+- 最近一次 AI 判定：pass — dsh-dbhub-live maintainer (agent) @ 2026-12-14T03:35:00.000Z
+- 声明范围：0.2.1-rc.5 起至 0.3.0-rc.1（0.2.1 / 0.2.2 / 0.2.3 / 0.3.0，含预发布）
+
+## 版本口径（2026-12 起）
+
+- **一个版本号一行**：`major.minor.patch` 才是身份，`-rc.N` / `-alpha.N` 只是构建。同一版本号的不同预发布合并为一行，测该线最新构建（`0.2.2-rc.1` 与 `0.2.2-rc.2` 算同一个版本）。
+- **旧版本线（< 0.3.0）**：只按已发布的 `0.2.x` 版本号覆盖（当前 `0.2.1` / `0.2.2` / `0.2.3`），不再为同一个版本号的每个 rc 单独开 target。
+- **新版本线（>= 0.3.0）**：`npm view @deepseek-ai/dsh versions` 里出现的**每个版本号**都覆盖，再加 dist-tag `latest`；**不过滤 alpha/rc**——发布一个新的 alpha 或 rc 版本号，就增加一行。同一版本号的多个预发布仍然合并。
+- 表里的 `实测构建` 是该行的证据钉版：该线出了更新的构建时，改 `matrix.json` 的 `version` 并重跑；没重跑就仍显示旧构建的验证结果。
 
 ## 声明支持（blocking：任一失败即禁止发版）
 
-| DSH 版本 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
-| --- | --- | --- | --- | --- | --- |
-| `0.2.1-rc.2` | modern | modern | 0.2.1 线的基线：插件的最低支持版本 + 已实测通过 | 2026-11-27 · 155de49f | ✅ 通过 |
-| `0.2.1-rc.5` | modern | modern | 0.2.1 线的最后一个 rc（旧版本线只覆盖 rc，不覆盖 alpha） | 2026-11-27 · 155de49f | ✅ 通过 |
-| `0.2.2-rc.1` | modern | modern | 0.2.2 线的第一个 rc：老宿主行为不能被后续 rc 覆盖后丢掉 | 2026-11-27 · 155de49f | ✅ 通过 |
-| `0.2.2-rc.2` | modern | modern | 0.2.2 线的中段 rc：沿用上一个版本的实测点，防止回归 | 2026-11-27 · 155de49f | ✅ 通过 |
-| `0.2.2-rc.5` | modern | modern | npm dist-tag latest 与 next 都指向它：用户默认装到的版本，必须覆盖 | 2026-11-27 · 155de49f | ✅ 通过 |
+| DSH 版本 | 实测构建 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `0.2.1` | `0.2.1-rc.5` | modern | modern | 0.2.1 线（旧版本线）：按版本号覆盖，rc.5 是该线最新构建 | 2026-12-14 · 42edadbd | ✅ 通过 |
+| `0.2.2` | `0.2.2-rc.5` | modern | modern | 0.2.2 线（旧版本线）：按版本号覆盖；npm dist-tag latest 指向它，用户默认装到的是这条线 | 2026-12-14 · 42edadbd | ✅ 通过 |
+| `0.2.3` | `0.2.3-alpha.4` | modern | modern | 0.2.3 线（旧版本线，npm 上只有 alpha）：按版本号覆盖，alpha.4 是该线最新构建 | 2026-12-14 · 42edadbd | ✅ 通过 |
+| `0.3.0` | `0.3.0-rc.1` | modern | modern | 0.3.0 线（新版本线，npm dist-tag next）：新版本号出现即覆盖，不跳过预发布 | 2026-12-14 · 42edadbd | ✅ 通过 |
 
 ## 观察项（advisory：只报告，不阻塞）
 
-| DSH 版本 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
-| --- | --- | --- | --- | --- | --- |
-| `0.2.1-rc.3` | modern | modern | 0.2.1 线的抽样观察项（不阻塞发版） | 未验证 | — |
-| `0.2.2-alpha.3` | modern | modern | 最新预发布线的 alpha 抽样（观察项） | 未验证 | — |
+| DSH 版本 | 实测构建 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
+| --- | --- | --- | --- | --- | --- | --- |
+| — | — | — | — | 当前没有观察项：所有覆盖的版本号都是 declared | — | — |
 
 ## 这些版本是怎么验证的
 
@@ -50,7 +55,7 @@
 
 ## 如何增删一个版本
 
-1. 改 `release-test/matrix.json` 的 `targets`（`tier` / `era` / `ui` / `why` / `expect`），`ui` 必须与最低支持版本门一致（>=0.2.1 为 modern，含预发布；低于 0.2.1 的 target 不允许出现在矩阵里）；
+1. 按「版本口径」改 `release-test/matrix.json` 的 `targets`（`line` / `version` / `tier` / `era` / `ui` / `why` / `expect`）：一个版本号一行，`version` 取该线最新构建；`ui` 必须与最低支持版本门一致（>=0.2.1 为 modern，含预发布；低于 0.2.1 的 target 不允许出现在矩阵里）；
 2. `node release-test/run.mjs selftest` 校验矩阵结构与 semver 规则；
 3. `node release-test/support-matrix.mjs --write` 同步本文件、`release-test/mise.toml` 与两个 README 的版本段；
 4. `mise -C release-test install`（或直接跑测试让它回退 npm）→ `node release-test/run.mjs` 全矩阵 → AI 判定；
