@@ -241,6 +241,8 @@ const zhBlock = `${BEGIN}
 
 ${zhRange}
 
+> 口径：同一个版本号的 \`-rc\` / \`-alpha\` 只算一条（测该线最新构建）；0.3.x 起每出现一个新版本号就增加一条。
+
 <details>
 <summary>逐版本实测明细（点开查看）</summary>
 
@@ -255,6 +257,8 @@ const enBlock = `${BEGIN}
 ## Supported version range
 
 ${enRange}
+
+> Scope: \`-rc\` / \`-alpha\` builds of one version number count as one entry (newest build of the line); from 0.3.x every new version number adds an entry.
 
 <details>
 <summary>Per-version verification details (expand)</summary>

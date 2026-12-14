@@ -38,7 +38,7 @@
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.2.2 线（旧版本线）：按版本号覆盖；npm dist-tag latest 指向它，用户默认装到的是这条线",
+      "why": "0.2.2 线（旧版本线）：按版本号覆盖，rc.5 是该线最新构建（长期是用户默认装到的版本）",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     },
     {
@@ -56,7 +56,7 @@
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.3.0 线（新版本线，npm dist-tag next）：新版本号出现即覆盖，不跳过预发布",
+      "why": "0.3.0 线（新版本线，npm dist-tag latest / next 指向它）：新版本号出现即覆盖，不跳过预发布",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     }
   ]
