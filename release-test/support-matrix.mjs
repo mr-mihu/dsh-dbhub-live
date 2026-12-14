@@ -190,8 +190,10 @@ const verdictText =
       : '未做 AI 判定'
 
 // A "line" is a major.minor.patch release line (0.1.5 / 0.1.6 / 0.2.1 …); the
-// prerelease suffix is not part of the identity.
-const versionLines = [...new Set(declared.map((t) => t.version.split('-')[0]))]
+// prerelease suffix is not part of the identity. `line` is optional in matrix.json
+// only so an older file still renders; every current target states it explicitly.
+const lineOf = (target) => target.line ?? String(target.version).split('-')[0]
+const versionLines = [...new Set(declared.map(lineOf))]
 const lowestLine = versionLines[0]
 const lowest = [...declared.map((t) => t.version)].sort(compareVersions)[0]
 const highest = [...declared.map((t) => t.version)].sort(compareVersions).at(-1)
@@ -202,8 +204,8 @@ const allGreen = declared.every((t) => {
   return e && (e.status === 'pass' || e.status === 'warn')
 })
 
-const zhRange = `**DSH ${lowestLine} 起（${versionLines.join(' / ')} 共 ${versionLines.length} 条版本线，含预发布）** — ${declared.length} 个声明版本${allGreen ? '已实测通过' : '尚未全部通过'}${latestDate ? `（最近验证 ${latestDate}）` : ''}。`
-const enRange = `**From DSH ${lowestLine} (lines ${versionLines.join(' / ')}, prereleases included)** — ${declared.length} declared versions ${allGreen ? 'verified' : 'not all verified yet'}${latestDate ? ` (last verified ${latestDate})` : ''}.`
+const zhRange = `**DSH ${lowestLine} 起（${versionLines.join(' / ')} 共 ${versionLines.length} 条版本线，含预发布）** — ${declared.length} 个版本号已覆盖${allGreen ? '，实测通过' : '，尚未全部通过'}${latestDate ? `（最近验证 ${latestDate}）` : ''}。`
+const enRange = `**From DSH ${lowestLine} (lines ${versionLines.join(' / ')}, prereleases included)** — ${declared.length} version numbers covered${allGreen ? ', verified' : ', not all verified yet'}${latestDate ? ` (last verified ${latestDate})` : ''}.`
 
 const STATUS_ZH = { pass: '✅ 通过', warn: '⚠️ 通过（有告警）', fail: '❌ 失败', error: '💥 错误' }
 const STATUS_EN = { pass: '✅ pass', warn: '⚠️ pass with notes', fail: '❌ fail', error: '💥 error' }
@@ -216,8 +218,10 @@ const fmtProvision = (e, zh) => (e?.provisionMode === 'manual' ? (zh ? ' · 手�
 function detailTable(targets, lang) {
   const zh = lang === 'zh'
   const rows = [
-    zh ? '| DSH 版本 | 界面 | 启动 | 硬检查 | 结论 | 最近验证 |' : '| DSH version | UI | Boot | Hard checks | Result | Last verified |',
-    '| --- | --- | --- | --- | --- | --- |',
+    zh
+      ? '| DSH 版本 | 实测构建 | 界面 | 启动 | 硬检查 | 结论 | 最近验证 |'
+      : '| DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
   ]
   for (const target of targets) {
     const e = evidenceFor(target.version)
@@ -225,7 +229,9 @@ function detailTable(targets, lang) {
     const pass = counts.pass ?? '—'
     const status = e ? (zh ? STATUS_ZH : STATUS_EN)[e.status] ?? e.status : '—'
     const ui = zh ? UI_ZH[target.ui] ?? target.ui : target.ui
-    rows.push(`| \`${target.version}\` | ${ui} | ${fmtReady(e?.readyMs)} | ${pass} | ${status}${fmtProvision(e, zh)} | ${fmtWhen(e)} |`)
+    rows.push(
+      `| \`${lineOf(target)}\` | \`${target.version}\` | ${ui} | ${fmtReady(e?.readyMs)} | ${pass} | ${status}${fmtProvision(e, zh)} | ${fmtWhen(e)} |`,
+    )
   }
   return rows.join('\n')
 }
@@ -273,23 +279,30 @@ const doc = `# 支持的 DSH 版本（发布测试矩阵）
 - 最近一次 AI 判定：${verdictText}
 - 声明范围：${lowest} 起至 ${highest}（${versionLines.join(' / ')}，含预发布）
 
+## 版本口径（2026-12 起）
+
+- **一个版本号一行**：\`major.minor.patch\` 才是身份，\`-rc.N\` / \`-alpha.N\` 只是构建。同一版本号的不同预发布合并为一行，测该线最新构建（\`0.2.2-rc.1\` 与 \`0.2.2-rc.2\` 算同一个版本）。
+- **旧版本线（< 0.3.0）**：只按已发布的 \`0.2.x\` 版本号覆盖（当前 \`0.2.1\` / \`0.2.2\` / \`0.2.3\`），不再为同一个版本号的每个 rc 单独开 target。
+- **新版本线（>= 0.3.0）**：\`npm view @deepseek-ai/dsh versions\` 里出现的**每个版本号**都覆盖，再加 dist-tag \`latest\`；**不过滤 alpha/rc**——发布一个新的 alpha 或 rc 版本号，就增加一行。同一版本号的多个预发布仍然合并。
+- 表里的 \`实测构建\` 是该行的证据钉版：该线出了更新的构建时，改 \`matrix.json\` 的 \`version\` 并重跑；没重跑就仍显示旧构建的验证结果。
+
 ## 声明支持（blocking：任一失败即禁止发版）
 
-| DSH 版本 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
-| --- | --- | --- | --- | --- | --- |
+| DSH 版本 | 实测构建 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
+| --- | --- | --- | --- | --- | --- | --- |
 ${declared.map((t) => {
   const e = evidenceFor(t.version)
-  return `| \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
+  return `| \`${lineOf(t)}\` | \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
 }).join('\n')}
 
 ## 观察项（advisory：只报告，不阻塞）
 
-| DSH 版本 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
-| --- | --- | --- | --- | --- | --- |
-${advisory.map((t) => {
+| DSH 版本 | 实测构建 | 集成代际 | 界面 | 声明依据 | 最近验证 | 结果 |
+| --- | --- | --- | --- | --- | --- | --- |
+${advisory.length ? advisory.map((t) => {
   const e = evidenceFor(t.version)
-  return `| \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
-}).join('\n')}
+  return `| \`${lineOf(t)}\` | \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
+}).join('\n') : '| — | — | — | — | 当前没有观察项：所有覆盖的版本号都是 declared | — | — |'}
 
 ## 这些版本是怎么验证的
 
@@ -313,7 +326,7 @@ ${advisory.map((t) => {
 
 ## 如何增删一个版本
 
-1. 改 \`release-test/matrix.json\` 的 \`targets\`（\`tier\` / \`era\` / \`ui\` / \`why\` / \`expect\`），\`ui\` 必须与最低支持版本门一致（>=0.2.1 为 modern，含预发布；低于 0.2.1 的 target 不允许出现在矩阵里）；
+1. 按「版本口径」改 \`release-test/matrix.json\` 的 \`targets\`（\`line\` / \`version\` / \`tier\` / \`era\` / \`ui\` / \`why\` / \`expect\`）：一个版本号一行，\`version\` 取该线最新构建；\`ui\` 必须与最低支持版本门一致（>=0.2.1 为 modern，含预发布；低于 0.2.1 的 target 不允许出现在矩阵里）；
 2. \`node release-test/run.mjs selftest\` 校验矩阵结构与 semver 规则；
 3. \`node release-test/support-matrix.mjs --write\` 同步本文件、\`release-test/mise.toml\` 与两个 README 的版本段；
 4. \`mise -C release-test install\`（或直接跑测试让它回退 npm）→ \`node release-test/run.mjs\` 全矩阵 → AI 判定；

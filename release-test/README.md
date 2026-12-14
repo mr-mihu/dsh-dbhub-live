@@ -193,10 +193,19 @@ release-test/
 
 ## 加一个版本 / 改声明
 
-1. 改 `matrix.json` 的 `targets`：`version`、`tier`（declared/advisory）、`era`（config-form/modern）、`ui`（必须与 `lib/meta.mjs` 的最低支持版本门一致：>=0.2.1 为 modern；低于 0.2.1 的 target 会被校验拒绝）、`why`（依据：README / package.json / dist-tag）、`expect`（bridge/settingsNamespace/configForm 的 required/optional/absent；0.1.x 的 settings 命名空间通道已删除，settingsNamespace 应为 absent）。
+**版本口径（2026-12 起）**：
+
+- **一个版本号一行**：`major.minor.patch` 才是身份，`-rc.N` / `-alpha.N` 只是构建；同一版本号的不同预发布算同一个版本（`0.2.2-rc.1` 与 `0.2.2-rc.2` 合并）。
+- **旧版本线（< 0.3.0）**：只按已发布的 `0.2.x` 版本号覆盖，不再为同一个号段的每个 rc 单开 target。
+- **新版本线（>= 0.3.0）**：`npm view @deepseek-ai/dsh versions` 里出现的每个版本号都覆盖，再加 dist-tag `latest`；不过滤 alpha/rc——发布一个新的 alpha 或 rc 版本号就加一行。
+- 每行 `version` 取该线**最新构建**（证据钉版），改 `line` 表示它属于哪个版本号。
+
+步骤：
+
+1. 改 `matrix.json` 的 `targets`：`line`（版本号）、`version`（该线最新构建）、`tier`（declared/advisory）、`era`（config-form/modern）、`ui`（必须与 `lib/meta.mjs` 的最低支持版本门一致：>=0.2.1 为 modern；低于 0.2.1 的 target 会被校验拒绝）、`why`（依据：README / package.json / dist-tag）、`expect`（bridge/settingsNamespace/configForm 的 required/optional/absent；0.1.x 的 settings 命名空间通道已删除，settingsNamespace 应为 absent）。
 2. `node release-test/run.mjs selftest` —— 结构校验 + semver 规则自检。
 3. `node release-test/run.mjs --only <新版本>` 先单跑，确认期望通道没写错。
 4. `npm run test:release` 全量 + AI 判定。
 5. `npm run support:matrix` 重生成文档并提交。
 
-**注意**：`package.json` 的 `dsh.compatibility.dshReleases` 与 `matrix.json` 必须一致；`run.mjs matrix` 会把不一致列出来，`release:preflight` 会拦住发版。
+**注意**：`package.json` 的 `dsh.compatibility.dshReleases` 与 `matrix.json` 的 declared target 必须一致；`run.mjs matrix` 会把不一致列出来，`release:preflight` 会拦住发版。

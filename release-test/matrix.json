@@ -1,14 +1,20 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-12",
+  "updatedAt": "2026-12-14",
   "notes": [
     "Single source of truth for which DSH versions this plugin declares support for.",
     "tier=declared is blocking: a release may not ship while any declared target fails.",
     "tier=advisory is informational: it is reported and reviewed, but never blocks.",
     "The product only supports DSH >= 0.2.1 (lib/meta.mjs DSH_MIN_SUPPORTED); 0.1.x",
     "and 0.2.0 are not supported at all, so they must not appear here.",
-    "Older release lines are covered by their LAST rc (alphas are not); the newest",
-    "line is covered including its prereleases, because that is what users run first.",
+    "VERSION POLICY (2026-12): one target per DSH VERSION NUMBER (major.minor.patch),",
+    "never per prerelease suffix — 0.2.2-rc.1 and 0.2.2-rc.2 are ONE tested version.",
+    "  - old lines (< 0.3.0): cover only the published 0.2.x version numbers;",
+    "  - new lines (>= 0.3.0): every version number from `npm view @deepseek-ai/dsh versions`",
+    "    plus the dist-tag latest, prereleases included — an alpha or rc of a NEW number",
+    "    adds that number, while suffix variants of one number stay merged.",
+    "`line` names that version number; `version` is the newest build of the line, pinned",
+    "so the evidence can never be attributed to a build that was not run.",
     "era describes the host integration the version is expected to use; the harness",
     "derives expected log lines and API availability from it (see lib/matrix.mjs).",
     "ui is the client face the version renders: every supported version (0.2.1,",
@@ -18,59 +24,39 @@
   ],
   "targets": [
     {
-      "version": "0.2.1-rc.2",
-      "tier": "declared",
-      "era": "modern",
-      "ui": "modern",
-      "why": "0.2.1 线的基线：插件的最低支持版本 + 已实测通过",
-      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
-    },
-    {
+      "line": "0.2.1",
       "version": "0.2.1-rc.5",
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.2.1 线的最后一个 rc（旧版本线只覆盖 rc，不覆盖 alpha）",
+      "why": "0.2.1 线（旧版本线）：按版本号覆盖，rc.5 是该线最新构建",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     },
     {
-      "version": "0.2.2-rc.1",
-      "tier": "declared",
-      "era": "modern",
-      "ui": "modern",
-      "why": "0.2.2 线的第一个 rc：老宿主行为不能被后续 rc 覆盖后丢掉",
-      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
-    },
-    {
-      "version": "0.2.2-rc.2",
-      "tier": "declared",
-      "era": "modern",
-      "ui": "modern",
-      "why": "0.2.2 线的中段 rc：沿用上一个版本的实测点，防止回归",
-      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
-    },
-    {
+      "line": "0.2.2",
       "version": "0.2.2-rc.5",
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "npm dist-tag latest 与 next 都指向它：用户默认装到的版本，必须覆盖",
+      "why": "0.2.2 线（旧版本线）：按版本号覆盖；npm dist-tag latest 指向它，用户默认装到的是这条线",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     },
     {
-      "version": "0.2.1-rc.3",
-      "tier": "advisory",
+      "line": "0.2.3",
+      "version": "0.2.3-alpha.4",
+      "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.2.1 线的抽样观察项（不阻塞发版）",
+      "why": "0.2.3 线（旧版本线，npm 上只有 alpha）：按版本号覆盖，alpha.4 是该线最新构建",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     },
     {
-      "version": "0.2.2-alpha.3",
-      "tier": "advisory",
+      "line": "0.3.0",
+      "version": "0.3.0-rc.1",
+      "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "最新预发布线的 alpha 抽样（观察项）",
+      "why": "0.3.0 线（新版本线，npm dist-tag next）：新版本号出现即覆盖，不跳过预发布",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     }
   ]

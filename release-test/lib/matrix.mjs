@@ -33,12 +33,26 @@ export const matrixHash = (matrix) => sha256Text(JSON.stringify(matrix))
 export function validateMatrix(matrix, pkg = readJson(PACKAGE_FILE)) {
   const problems = []
   const seen = new Set()
+  // One target per VERSION NUMBER (major.minor.patch): 0.2.2-rc.1 and 0.2.2-rc.2
+  // are one tested version, so a second target on the same line is always a
+  // mistake (it doubles the run and splits the evidence for one claim).
+  const lines = new Map()
   for (const [index, target] of matrix.targets.entries()) {
     const at = `targets[${index}]`
     if (!target.version || !parseVersion(target.version)) problems.push(`${at}: missing/invalid version`)
     else {
       if (seen.has(target.version)) problems.push(`${at}: duplicate version ${target.version}`)
       seen.add(target.version)
+      const base = String(target.version).split('-')[0]
+      if (target.line && target.line !== base) {
+        problems.push(`${at}: line "${target.line}" does not match version ${target.version} (expected "${base}")`)
+      }
+      const line = target.line ?? base
+      if (lines.has(line)) {
+        problems.push(`${at}: version line ${line} is already covered by ${lines.get(line)} — one target per version number, prerelease suffixes are merged`)
+      } else {
+        lines.set(line, target.version)
+      }
     }
     if (!TIERS.has(target.tier)) problems.push(`${at}: tier must be one of ${[...TIERS].join(', ')}`)
     if (!ERAS.has(target.era)) problems.push(`${at}: era must be one of ${[...ERAS].join(', ')}`)
