@@ -4,7 +4,7 @@
 
 ## 定位
 
-DSH host 插件（Node ESM）+ Web client 插件：把 dbhub（Bytebase 的数据库 MCP 服务器）接入 DSH。两个性质：**零知识**（DSN/密码只在宿主侧，模型只见 source 句柄与元数据）+ **一次性进程**（每次调用 spawn 一条 dbhub，跑完即杀）。附配置页（设置 → DBHub 数据库工具 / 侧边栏 / 插件页「配置」）：连接管理、连接测试、SSH 层独立测试、环境级只读、SSH 隧道、版本与更新检查；5.2 起三套布局（弹窗 / 宽屏 / 小屏）。
+DSH host 插件（Node ESM）+ Web client 插件：把 dbhub（Bytebase 的数据库 MCP 服务器）接入 DSH。两个性质：**凭据不回显**（DSN/密码只在宿主侧使用；只有用户本人在对话里已经给出的凭据可经 `dbhub_configure` 的 `password` / `dsn` 传回，任何回执 / 列表 / 视图都不回显）+ **一次性进程**（每次调用 spawn 一条 dbhub，跑完即杀）。附配置页（设置 → DBHub 数据库工具 / 侧边栏 / 插件页「配置」）：连接管理、连接测试、SSH 层独立测试、环境级只读、SSH 隧道、版本与更新检查；5.2 起三套布局（弹窗 / 宽屏 / 小屏）。
 
 ## 仓库结构
 
@@ -17,13 +17,23 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 
 ## 红线（结论）
 
-### 零知识
-- 工具参数**不得有 `dsn`**；`dbhub_configure` 收到 `args.dsn` 直接拒绝（`result.noDsnViaModel`）。
+### 凭据不回显
+- **用户已经给出的凭据可以经模型传回**：只有 `dbhub_configure` 声明 `password` / `dsn`，且只应在用户本会话里已经直接给出时原样传入（`dsn` 可为 URL / JDBC，由 `parseConnectionInput` 解析；只有用户明确说没有密码时 `password:''` 才表示无密码）。不得猜测、编造，也不得主动让用户把密码发到普通聊天里。其它三个工具不得声明这类参数。
+- 插件产生的一切可见文本（结果 / 列表 / 标签 / 错误 / stderr / 诊断）一律过 `connLabel` 或 `scrubSecrets`；`dbhub_configure` 回执、缺失字段提示、探连错误里也不得回显用户传入的 `password` / `dsn`。
 - 模型可见文本（结果/列表/标签/错误/stderr/诊断）一律过 `connLabel` 或 `scrubSecrets`；清洗要折叠任意 URL 连接串的整个 userinfo → [原因](doc/ARCHITECTURE.md#零知识边界)。
 - `connLabel` 是**结构性闸门**：只有 `new URL()` 真正解析成功的串才被信任（`Server=…;pass=…`、Go 风格 `u:secret@tcp(…)`、JDBC 属性后缀、裸路径一律 → 本地化占位 `result.unknownConn`，绝不回显原串）；解析成功的值再过两条 path 闸门——含 `@`（userinfo），或含 key 命中 `/pass|pwd|secret|token|auth|cred/i` 的 `k=v` 对 —— 命中即占位。**不要用密码关键词表代替它**，也不要加"字段里 includes 密码"的判据（会杀掉 `postgres:postgres@…/postgres` 这类正常标签）。`decodeURIComponent` 必须兜底（失败用原串）、`connLabel` 整体 try/catch：单条坏行不得让整份列表抛错 → [原因](doc/ARCHITECTURE.md#零知识边界)。
 - `runAdhoc` 的结果**首行 prefix 与正文一起过 `scrubSecrets`**（含调用方传入的 `label`）。
 - 卡片写命令的补丁**只带元数据**（`op/path/title/env/from/ro/source`）：`/op` 响应里没有 `dsn`、没有 `ssh`；镜像要的 DSN 由 `mirrorPatchOf` 从 store 回读（`publishFast` 只喂宿主内存）。
-- 密码与完整 DSN 只经界面：`askUser`（configure）/ `configOp`（配置页）。门禁 `test/zero-knowledge.test.mjs`。
+- 仍只经界面的秘密：SSH 密码 / passphrase、配置页 `configOp` 的连接串。门禁 `test/zero-knowledge.test.mjs` + `test/chat-configure.test.mjs`。
+
+### 对话优先的 dbhub_configure（6.3 起）
+- **不再有模式选择弹窗**：旧流程"输入完整 DSN / 填写分项 / 扫描"整块已删；也没有 `ask-credentials` 弹窗。缺少连接事实时 `runConfigure` 返回 `{ ok:false, missing:[...] }` + 可行动的文本，由模型在对话里只问缺项（`result.needConnFields` / `need*Hint`）。模型把答案带回来时**要一起传全部已知字段**。**空字符串不是“留空 = 沿用/默认值”**：`database` / `user` 为空（无论省略还是显式传 `""`）仍算 missing，必须向用户要真实值——MySQL 需要真实库名，空账号会被拒；只有用户明确说没有密码时 `password:''` 才是有效的“无密码”。没有注册所给值时，提示文字也不得出现“留空（使用默认库/空账号）”这种选项。
+- **`password` / `dsn` 是合法入参**（只有 dbhub_configure 有）：`dsn` 由 `parseConnectionInput` 解析（URL、`jdbc:mysql://…?user=&password=`、`jdbc:postgresql://`、SQLite、JDBC SQL Server 分号串）；解析不了 → `result.badDsnInput`，不回显原文。传进来的密码只经 `preparedDsn`/`persistEnv` 的凭据路径落库，**回执 / 列表 / 日志一律不回显**（测试用 `SECRET` canary 钉住）。
+- **必需字段**：type / host / database / user（SQLite 只要 type+host）。缺失时回执给 `missing`，不发起探连。字段齐 → 自动试连：成功 → `persistEnv`；probe 说需要凭据 → `missing:['password']`（空账号被拒 → `missing:['user']`）；其它失败 → `result.probeFailedNoSave`（无写入）。**没有"改走完整录入"的兜底弹窗**。
+- **dbhub 未安装**（`未安装 dbhub` / `dbhub is not installed`）：完整事实照样 `persistEnv` 并附 `result.runtimeMissingAfterSave`；首次查询再由 `ensureDbhubRuntime` 请求一次安装授权。别让 runtime 缺失退回旧模式弹窗。
+- **同主机的库切换**：只改 `database` 时 `runConfigure` 用 `resolveEnvSecrets(existingRow)` 取回旧密码拼新 DSN（`dsnPassword`），不让用户重输；host/type/port/user 任一变了才不沿用。
+- **扫描只在用户同意时**：`scan:true` 才进旧扫描流程（仍先 `askUser` 授权、候选确认）。无连接事实的缺失回执只在 `walkForCandidates(wsPath,{count:0}).length>0` 时附 `result.scanReadyHint`——空工作区绝口不提扫描。扫描后的持久化/连线仍走既有路径。
+- **`decideConfigureStep` / `argsChangedEndpoint`** 已不在 tools 里使用；`config.mjs` 中保留导出仅为兼容旧的纯函数测试（新流程测试 `test/chat-configure.test.mjs`，旧的 `configure-options` / `configure-ssh` 仍过）。改 `dbhub_configure` 的 schema 或文案时同步 `test/zero-knowledge.test.mjs`（现在只钉"只有 configure 声明 password/dsn"，不再断言它们不存在）。
 
 ### 一次性进程
 - `resolveSource` 解 DSN → `runAdhoc` 起一条 `dbhub --transport stdio`，跑完 terminate。**无常驻服务**（无指纹 / mtime / 空闲回收 / respawn / 孤儿清理 / 配置重启）→ [原因](doc/ARCHITECTURE.md#一次性进程的理由)。

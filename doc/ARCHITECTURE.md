@@ -5,7 +5,7 @@
 
 ## 零知识边界
 
-- 模型上下文就是泄露面：任何进 context 的字符串都会被摘要、日志和后续轮次复制。所以规则不是"少给"而是"永不给"——工具参数不接受 DSN（模型传 DSN 等于把密码写进对话），输出一律经 `connLabel` / `scrubSecrets`。
+- 模型上下文就是泄露面：任何进 context 的字符串都会被摘要、日志和后续轮次复制。旧规则是"永不把凭据给模型"；6.3 的**对话优先配置**有意放宽了其中一处：用户已经亲手粘进对话的密码 / 完整连接串，可以由模型原样放进 `dbhub_configure` 的 `password` / `dsn` 参数（这些字节早已在上下文里，再拒绝只会让用户重复填表）。**输出侧的"永不回显"不变**：回执 / 列表 / 错误 / 日志一律经 `connLabel` / `scrubSecrets`，不得把传进来的 password / dsn 再返回给模型；用户没给的凭据仍然只能经界面或授权扫描收集。
 - `connLabel` 的失败分支曾经**回显原串**：`describeConn` 解析不出类型时 `return String(dsn).trim()`。实测 `mysql:/u:<密码>@host:3306/db`（少一个斜杠，userinfo 落进 URL 的 **path**）被拼成 `mysql://localhost/u:<密码>@host:3306/db` 原样进入模型上下文，ADO（`Server=…;Password=…;`）/ Go 风格（`host=… password=…`）整条回显。现在的判据是**结构性的**，不是关键词表：
   1. 只有 `new URL()` 真正解析成功的串才被信任（`parsed` 位）。解析失败 —— `Server=…;pass=…`（`pass` / `PASS` / `authToken` 任何拼法）、Go 驱动 `u:secret@tcp(…)`、`sqlserver://…;pass=…`、裸路径 —— 一律本地化占位。
   2. 解析成功但**没有 authority**（`mysql:/u:…@host`）同样占位；sqlite 是唯一合法的无 host 方言。
@@ -138,7 +138,7 @@ lib/
   update.mjs     最新版本检查：npm registry 为主 → GitHub Releases 兜底；内存节流、force、绝不抛错
   bridge.mjs     /api/dsh-dbhub-live 四条 exact Fetch 路由的请求/响应编解码（纯函数）
   config.mjs     路径与原子持久化(store/runtime/prefs)、DSN 解析、DSN 口令拆分/拼装(splitDsnPassword/joinDsnPassword)、工作区发现、
-                 环境选项(readOnly/ssh 归一化、默认密钥)、零知识助手(describeConn/connLabel/scrubSecrets)、configure 决策纯函数(decideConfigureStep/argsChangedEndpoint/emptyUserDenied)
+环境选项(readOnly/ssh 归一化、默认密钥)、零知识助手(describeConn/connLabel/scrubSecrets)、configure 决策纯函数(parseConnectionInput / buildDsnFromParts / decideConfigureStep / argsChangedEndpoint / emptyUserDenied；后三个旧助手已不被主流程调用，仅保留导出与单测)
   i18n.mjs       宿主侧文案表与插值
   state.mjs      运行时状态机 enabled/phase/toolCount/lastError/mode + 订阅发布
   options.mjs    部署开关：showSidebarEntry / announceAccessPolicy / exportDir / defaultMaxRows / batchConcurrency；层叠 Config > prefs.json > 内置默认；
@@ -150,7 +150,7 @@ lib/
   adhoc.mjs      唯一执行引擎：一次性 dbhub 进程（描述符 {dsn,ro,ssh}）、--dsn 或临时 TOML、stderr 清洗、
                  probeConnection、probeSshTunnel、diagnosticTail/DIAG_TAIL_MAX=600/failureLayerOf
   collect.mjs    授权扫描项目配置文件(mise/.env)提取 DSN 候选，含 askUser 桥接；连接别名 assignConnectionAliases（唯一实现点）
-  tools.mjs      4 个工具的定义与注册；configure 探连优先；SQL 写判定 classifySql + 会话权限闸门（sandboxPolicy/approval）；
+tools.mjs      4 个工具的定义与注册；configure 对话优先（missing 清单 / password+dsn 入参 / 授权扫描）；SQL 写判定 classifySql + 会话权限闸门（sandboxPolicy/approval）；
                  结果行数上限 capExecuteSqlText；结果导出 exportReceiptText（摘要回执 + fail-soft）
   export.mjs     查询结果导出：CSV(RFC 4180)/JSON 载荷生成、可配置目录解析(~/ 展开、相对 = $DSH_HOME)与保存探针 prepareExportDir、
                  文件名 ASCII 安全化与长度上限、exports/ 落盘（0o700/0o600、wx 不覆盖）；纯函数 + 可注入 fs 缝

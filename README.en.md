@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Built on DBHub](https://img.shields.io/badge/Built_on-DBHub-22a05a)](https://github.com/bytebase/dbhub)
 
-A database plugin for [DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Harness): once installed, the AI in the chat queries your databases directly. **The password is typed in the UI and never passed to the model as a tool argument** — the model only knows *which environment of which workspace*, plus metadata such as type / host / port / database. It runs on [DBHub](https://dbhub.ai) and supports **MySQL · PostgreSQL · MariaDB · SQLite · SQL Server**.
+A database plugin for [DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Harness): once installed, the AI in the chat queries your databases directly. You can also configure a connection right in the conversation: tell it the type / host / port / database / account / password (or paste a JDBC / URL connection string) and it asks only for what is still missing. **Receipts, connection lists and errors returned by the plugin never show a password or full connection string**; by default the model only knows *which environment of which workspace* plus metadata such as type / host / port / database. Of course, credentials you paste into the chat enter the conversation context — decide for yourself whether to provide them that way. It runs on [DBHub](https://dbhub.ai) and supports **MySQL · PostgreSQL · MariaDB · SQLite · SQL Server**.
 
 <details>
 <summary>📷 Preview</summary>
@@ -113,11 +113,11 @@ Prefix the commands with `npx @deepseek-ai/dsh` when there is no `dsh` on PATH; 
 
 ## Quick Start
 
-1. On the configure page press "＋ Add connection" and fill in type / host / port / database — an existing `mise env` or `.env` (`DSN` / `DB_*`) in the workspace is discovered automatically, so you can skip this step.
-2. Run the row's test once (`SELECT 1`); once it passes you are good to go.
-3. Back in the chat, just say: `show me the last 10 rows of the orders table`.
+1. **Just ask**: `how many users are there?` When the current workspace has no connection, the AI checks what you already supplied and asks only for the missing fields (type / host / port / database / account / password; the database and account need a real value — if there truly is no password, just say so). You can also paste a connection string such as `jdbc:mysql://db.example.com:3306/app?user=app&password=…`; the plugin parses it and configures the connection directly.
+2. Prefer the configure page? **Settings → DBHub Database Tools → ＋ Add connection**, or run the row's `SELECT 1` test. An existing `mise env` or `.env` (`DSN` / `DB_*`) in the workspace is discovered automatically.
+3. Saving a connection probes it and reports the result in the receipt. Once it passes: `show me the last 10 rows of the orders table`.
 
-> **Do not paste a password into the chat.** The plugin itself never hands the password to the model, but anything you paste into the conversation does enter the context.
+> **Whether and how to share credentials is your call.** Typing the password on the configure page remains the more conservative option. If you choose to paste a connection string or password into the chat, the plugin uses the value you supplied for configuration (the `dsn` / `password` arguments) and masks it from every receipt and connection list. But what you paste stays in the conversation context — weigh that yourself.
 
 ## Upgrading and Rolling Back
 

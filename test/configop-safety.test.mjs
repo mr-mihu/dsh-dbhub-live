@@ -809,20 +809,11 @@ test('an explicit ssh:null probe really tests WITHOUT the stored tunnel', async 
 const WS_FORM = 'D:/work/form'
 REGISTRY.push({ path: WS_FORM, title: 'form' })
 
-test('a dismissed "fill in the fields" form cancels with zero writes', async () => {
-  // No stored row and no prefill → the mode dialog comes first, then the form.
+test('a failed probe on an existing row returns a retry instruction, not a mode dialog', async () => {
   cfg.setWorkspaceEnv(WS_FORM, 'prod', DSN_A, 'user')
   const before = tallyOf()
   await settle()
   dialogs.length = 0
-  let call = 0
-  responder = async () => {
-    call += 1
-    if (call === 1) {
-      return { answers: [{ id: 'mode', selected: ['填写分项（类型/主机/端口/账号/密码/库名）'] }] }
-    }
-    return undefined // the form itself was closed
-  }
 
   const res = await captured.dbhub_configure.execute(
     { env: 'prod' },
@@ -830,35 +821,27 @@ test('a dismissed "fill in the fields" form cancels with zero writes', async () 
   )
 
   assert.equal(res.ok, false)
-  assert.equal(res.text, currentT('result.modeCanceled'))
-  assert.equal(dialogs.length, 2, 'the mode dialog then the field form')
-  assertUntouched(before, 'a dismissed form writes NOTHING')
-  assert.equal(rowOf(WS_FORM, 'prod').dsn, DSN_A, 'the stored password was not replaced by an empty one')
+  assert.match(res.text, /校验未通过/, res.text)
+  assert.equal(dialogs.length, 0, 'the old "full DSN vs fields vs scan" mode dialog is gone')
+  assertUntouched(before, 'a failed probe writes NOTHING')
+  assert.equal(rowOf(WS_FORM, 'prod').dsn, DSN_A, 'the stored connection is untouched')
   delete cfg.store[WS_FORM]
 })
 
-test('an empty answer list is treated exactly like a dismissal', async () => {
-  cfg.setWorkspaceEnv(WS_FORM, 'prod', DSN_A, 'user')
+test('an unparseable connection string is refused with zero writes and no dialog', async () => {
   const before = tallyOf()
   await settle()
   dialogs.length = 0
-  let call = 0
-  responder = async () => {
-    call += 1
-    if (call === 1) {
-      return { answers: [{ id: 'mode', selected: ['填写分项（类型/主机/端口/账号/密码/库名）'] }] }
-    }
-    return { answers: [] }
-  }
 
   const res = await captured.dbhub_configure.execute(
-    { env: 'prod' },
+    { dsn: 'not-a-dsn' },
     { agent: { session: { header: { cwd: WS_FORM } } }, signal: undefined },
   )
 
   assert.equal(res.ok, false)
-  assert.equal(res.text, currentT('result.modeCanceled'))
-  assertUntouched(before, 'an empty answer list writes NOTHING')
+  assert.equal(res.text, currentT('result.badDsnInput'))
+  assert.equal(dialogs.length, 0)
+  assertUntouched(before, 'an unparseable DSN writes NOTHING')
   delete cfg.store[WS_FORM]
 })
 

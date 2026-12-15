@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Built on DBHub](https://img.shields.io/badge/Built_on-DBHub-22a05a)](https://github.com/bytebase/dbhub)
 
-[DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Harness) 的数据库插件：装上它，对话里的 AI 就能直接查你的库。**密码只在界面里输入，不作为工具参数交给模型**——模型只知道「哪个工作区的哪个环境」，以及类型 / 主机 / 端口 / 库名这类元数据。底层是 [DBHub](https://dbhub.ai)，支持 **MySQL · PostgreSQL · MariaDB · SQLite · SQL Server**。
+[DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Harness) 的数据库插件：装上它，对话里的 AI 就能直接查你的库。连接也可以直接在对话里配：把类型 / 主机 / 端口 / 库名 / 账号 / 密码（或一段 JDBC / URL 连接串）告诉它，缺什么它只问什么。**插件返回的回执、连接列表和错误从不显示密码或完整连接串**；模型默认只知道「哪个工作区的哪个环境」以及类型 / 主机 / 端口 / 库名这类元数据。当然，你亲手粘进对话的凭据会进入会话上下文，请自行决定是否这样提供。底层是 [DBHub](https://dbhub.ai)，支持 **MySQL · PostgreSQL · MariaDB · SQLite · SQL Server**。
 
 <details>
 <summary>📷 界面预览</summary>
@@ -113,11 +113,11 @@ dsh plugin --profile desktop add dsh-dbhub-live    # 桌面端
 
 ## 快速开始
 
-1. 配置页点「＋ 添加连接」，填类型 / 主机 / 端口 / 库名——工作区里已有 `mise env` 或 `.env` 的 `DSN` / `DB_*` 会自动发现，可以跳过这步。
-2. 点行内的测试按钮跑一次 `SELECT 1`，成功就可以用。
-3. 回到对话直接说：`查一下 orders 表最近 10 条`。
+1. **直接说就行**：`帮我查 users 有多少条`。当前工作区没有连接时，AI 会检查你已经给了什么、只问缺的字段（类型 / 主机 / 端口 / 库名 / 账号 / 密码；库名和账号需要真实值，密码确实没有的话直接告诉它“无密码”）。也可以直接把连接串粘给它，例如 `jdbc:mysql://db.example.com:3306/app?user=app&password=…`，它解析后会直接配置。
+2. 想手动配也可以：**设置 → DBHub 数据库工具 → ＋ 添加连接**，或点行内的测试按钮跑一次 `SELECT 1`；工作区里已有 `mise env` 或 `.env` 的 `DSN` / `DB_*` 会自动发现。
+3. 连接保存时插件会自动试连并回执结果；成功后就可以查询：`查一下 orders 表最近 10 条`。
 
-> **别把密码粘进对话。** 插件自己不把密码交给模型，但你亲手粘进对话的内容一定会进入上下文。
+> **凭据给不给、怎么给由你决定。** 更稳妥的方式仍然是在设置页输入密码；如果你选择在对话里粘连接串或密码，插件会把用户已给的原文用于配置（`dsn` / `password` 参数），并且在任何回执 / 连接列表里屏蔽掉。但粘过的内容会留在会话上下文里，请自行权衡。
 
 ## 升级与回退
 
