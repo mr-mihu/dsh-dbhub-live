@@ -38,8 +38,10 @@
 - R16. 每次执行独立、一次性，不共享长期进程状态；单次执行失败不影响其他执行。
 - R17. 支持多任务并发执行，互不影响。
 - R18. 支持多个 DSH 实例并存运行，互不影响、无冲突。
-- R19. dbhub 运行时的版本是**常量**（当前 `@bytebase/dbhub@2.1.0`），安装只在用户同意后发生一次：
-  - 缺件时的唯一入口是工具调用里的**一次宿主审批**（`approval.request`，文案写明包名、版本与体积）；拒绝或没有审批通道（headless / `never` / 子代理无父会话）→ 返回可行动文案，**不安装、不降级、不换途径**。
+- R19. dbhub 运行时的版本是**常量**（当前 `@bytebase/dbhub@2.1.0`），安装只在用户同意后发生：
+  - 工具路径：缺件时走**一次宿主审批**（`approval.request`，文案写明包名、版本与体积）；拒绝或没有审批通道（headless / `never` / 子代理无父会话）→ 返回可行动文案，**不安装、不降级、不换途径**。
+  - **界面一键安装**：设置页顶部、插件详情页、启用插件后的引导卡提供安装按钮（发送 `{op:'dbhubInstall', registry?}`）；点击即表示同意，不再弹审批。宿主在内存维护 `{phase:'installing'|'success'|'failed', channel, startedAt, finishedAt, error}` 作为 `/state` 的 `dbhubInstall`（不持久化）；HTTP 调用立即返回、不等 npm，页面重载/切换入口不丢状态，进程退出则回到 idle。失败就地在各入口显示并可重试。
+  - **镜像重试**：普通安装**不加** `--registry`，跟随本机 npm registry / `.npmrc` / 代理；只有默认源失败后，界面才出现用户显式点击的「改用 npmmirror 镜像重试」，仅该次传 `--registry https://registry.npmmirror.com/`。不得静默切换或自动重试。
   - **没有自动更新**：不发 npm 探测、不按间隔升级；换版本只随插件发版（常量一起改，并重跑实测）。
   - 用户自装的 dbhub（PATH / mise）优先，且永不被替换或覆盖。
   - 安装串固定为 `<包>@<版本>` + 四个驱动（mysql2 / pg / mssql / mariadb）作为直接根，带 `--omit=optional`：`oracledb`、`cpu-features`、AWS SDK 都不进树（前两者带 install 脚本，pnpm 11+ 会拦）。

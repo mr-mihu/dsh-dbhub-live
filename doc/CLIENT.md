@@ -20,11 +20,14 @@
 | `settings.section`（id `dbhub`，order 40） | **主入口，始终注册**。设置面板是核心 shell，任何部署都在，用户也在那里找连接管理 |
 | `sidebar.panellist`（id `dbhub`）+ `main`（key `dbhub`） | 侧边栏快捷入口，**仅 `enabled && showSidebarEntry` 同时成立时显示** |
 | `plugins.row.config`（key `dsh-dbhub-live#dbhub-live`） | 组件同时服务 `props.view === 'summary'`（一行摘要）与 `'page'`（完整表单，自画标题/图标/面包屑）；仅在官方插件页浏览器半区活跃时存在，**不能当唯一入口** |
+| `plugins.bundle.activation`（key `dsh-dbhub-live`） | DSH 0.3.x：用户从插件列表启用本包后的引导卡，提示还差 dbhub 运行时并提供安装按钮；已在装 / 失败重试 / 改用 npmmirror 都读宿主 `dbhubInstall`；运行时已就绪或点「稍后」则 dismiss |
+| `plugins.detail.badge` + `plugins.detail.actions`（自有 id） | DSH 0.3.x：插件详情页标题旁的状态 badge（需要安装 / 正在下载 / 已就绪）与头部安装按钮；仅 `subject.kind === 'bundle' && subject.pkg.name === 'dsh-dbhub-live'` 时渲染，其它 subject 返回 null |
 
 - **「隐藏入口」≠「禁用插件」**：关开关只是不显示侧边栏入口，工具照常可用；禁用则一律不贡献入口。
 - 两种状态下 `settings.section` 与 `plugins.row.config` 都**始终注册**，否则用户再也回不来。
 - 侧边栏由 `syncSidebar()` 挂 `face.subscribe` 按 view 即时 register/dispose；判定 `sidebarWanted()` = `view.enabled === true && view.showSidebarEntry !== false`。**「未知」不注册**：`enabled` 必须是字面 `true`（读不到状态、或读失败时没有入口），因为 `syncSidebar` 只在 publish 时触发，用 `enabled !== false` 会在首帧就把入口挂上去、并且带着一个指向"打不开的页面"的快捷方式。
 - 注册不存在的 slot 会被静默忽略（「配置页消失」就是这么来的），别改回已删除的 slot。
+- 0.3.x 的三个插件页 slot 是**增量入口**，旧版本没有它们时注册回调不触发，设置卡片 / 侧边栏入口照常；它们与设置页的 runtime 安装条共享 `/state` 的 `dbhubRuntime` 与宿主内存里的 `dbhubInstall`（点击安装不等待 npm，靠既有 1.5s 轮询看到进程）。
 
 ## host face：探测与写回（别退回 inject）
 

@@ -50,12 +50,13 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 
 ### dbhub 运行时（固定版本 + 单次审批）
 - **版本是常量**：`lib/runtime.mjs` 的 `DBHUB_PINNED_VERSION = '2.1.0'` + `DBHUB_PACKAGE`，安装串 `DBHUB_INSTALL_SPEC` 恒为 `<包>@<版本>`。**没有任何开关能改它**（没有 `dbhubPackage` 选项、没有 `DSH_DBHUB_PACKAGE`），也没有 `latest`、没有 `^`/`~` 范围。升级 = 改常量 + 重跑实测，随插件发版。
-- **只有一次显式安装**：`ensureDbhubRuntime(ctx, subprocess, exec)`（tools.mjs）先 `resolveDbhubExe`（持久化路径 → mise → PATH），缺件才 `approval.request` 问**一次**（`approval.installReason` 写明包名、版本、体积），`allowed-once` 之后才 `installDbhub`。拒绝 / `unavailable` / `never` / 子代理无父会话 → 本地化拒绝文案（`result.installDenied` / `installNoApproval` / `installDelegatedNoChannel`），**零下载**。
+- **安装只在用户同意后发生，入口两个**：① `ensureDbhubRuntime(ctx, subprocess, exec)`（tools.mjs）先 `resolveDbhubExe`（持久化路径 → mise → PATH），缺件才 `approval.request` 问**一次**（`approval.installReason` 写明包名、版本、体积），`allowed-once` 之后才 `installDbhub`；拒绝 / `unavailable` / `never` / 子代理无父会话 → 本地化拒绝文案（`result.installDenied` / `installNoApproval` / `installDelegatedNoChannel`），**零下载**。② 设置页 / 插件详情页 / 启用引导的安装按钮发 `{op:'dbhubInstall', registry?}`，**点击即同意**，不经 approval。`runOp` 调 `startRuntimeInstall` 立即返回、**不等 npm**（HTTP 写超时 90s 小于安装预算 180s，重载也能看到进度）；`runtimeInstall` 是 `createHostCore` 的内存状态 `{phase:'installing'|'success'|'failed', channel, startedAt, finishedAt, error}`（进程退出回到 idle，不持久化），以 JSON 放在 `/state` 的 `dbhubInstall`，客户端 `runtimeOf` 解析；现有 1.5s `/state` 轮询让所有入口一致显示。失败可重试；**默认源失败后 UI 才提供显式 npmmirror 重试**（`DBHUB_NPMMIRROR_REGISTRY` → 本次 `--registry`），普通安装不加 `--registry`，沿用 npm registry / `.npmrc` / 代理。
 - **boot 不安装**：`startBackgroundBoot` 只 `resolveDbhubExe` 探测已有二进制（`DBHUB_NOT_INSTALLED` 只打一行日志），能力探测因此永远不触发网络。
 - **没有自动更新**：`maybeRefreshDbhub` 已删除，`updateIntervalDays` 选项与设置项一起删除；`runtime.json` 的 `dbhubInstallAt` 只作时间戳展示。
 - **安装形状**：`npm install @bytebase/dbhub@<固定版本> mysql2 pg mssql mariadb --prefix <RUNTIME_DIR> --no-save --omit=optional`。四个驱动是**直接根**，所以 `--omit=optional` 丢不掉它们；`oracledb` / `cpu-features` / AWS SDK 因此不进树——`cpu-features` 要 node-gyp，`oracledb` 有 install 脚本，而 pnpm 11+ 默认 `strictDepBuilds: true`，带脚本的依赖会让**插件安装**本身失败。
-- **状态可见**：`/state` 的 `dbhubRuntime`（`pinnedVersion` / `installSpec` / `present` / `managed`）由 `dbhubRuntimeInfo()` 只读计算；设置页的「技术详情」显示「固定在 {spec}；已安装 / 尚未安装（首次查询时会请求一次授权）」。读它不安装、不探测。
+- **状态可见**：`/state` 的 `dbhubRuntime`（`pinnedVersion` / `installSpec` / `present` / `managed`）由 `dbhubRuntimeInfo()` 只读计算，`dbhubInstall` 是宿主内存里的本次安装进度（见上）；设置页的「技术详情」显示「固定在 {spec}；已安装 / 尚未安装（首次查询时会请求一次授权）」。读它不安装、不探测。
 - **用户自装优先**：PATH / mise 的 dbhub 永远先被采用，且永不被替换；`isAutoManagedExe()` 只用来判断「是不是我们装的那份」。
+- **0.3.x 插件页入口**：client 另注册 `plugins.bundle.activation`（key `dsh-dbhub-live`）、`plugins.detail.badge` 与 `plugins.detail.actions`（后两者仅在 `subject.kind === 'bundle' && subject.pkg.name === 'dsh-dbhub-live'` 时渲染）。三个组件都只读同一个 `face` 快照，只有用户点击按钮才发 `dbhubInstall`；旧 DSH 没有这些 slot 时注册回调不触发，设置卡片与侧边栏入口仍工作（最低 0.2.1 不变）。
 
 ### 执行路径
 - `ro === true || ssh != null` → 临时 `--config`；其余走 `--dsn`。

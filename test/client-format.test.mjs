@@ -107,6 +107,30 @@ test('client bundle registers the plugins.row.config page keyed to package#row',
   assert.match(source, /name:\s*SLOT, key:\s*SLOT_KEY/)
 })
 
+test('client bundle contributes the runtime-install surfaces to the 0.3.x plugin-page slots', () => {
+  assert.match(source, /slots\.inject\("plugins\.bundle\.activation"/)
+  assert.match(source, /name: "plugins\.bundle\.activation",\s*\n\s*key: "dsh-dbhub-live"/)
+  assert.match(source, /slots\.inject\("plugins\.detail\.badge"/)
+  assert.match(source, /slots\.inject\("plugins\.detail\.actions"/)
+  assert.match(source, /function isDbhubBundleSubject\(subject\)/)
+  assert.match(source, /subject\.kind === "bundle" && subject\.pkg && subject\.pkg\.name === "dsh-dbhub-live"/)
+  assert.match(source, /payload = \{ op: "dbhubInstall" \}/)
+  assert.match(source, /function RuntimeActivationHint\(props\)/)
+  assert.match(source, /function RuntimeDetailBadge\(props\)/)
+  assert.match(source, /function RuntimeDetailAction\(props\)/)
+})
+
+test('host-owned runtime install state is exposed and the op does not await npm', () => {
+  const index = readFileSync(join(here, '..', 'lib', 'index.mjs'), 'utf8')
+  assert.match(index, /dbhubInstall: JSON\.stringify\(runtimeInstall\)/)
+  assert.match(index, /if \(runtimeInstall\.phase === 'installing'\) return/)
+  assert.match(index, /startRuntimeInstall\(command\.registry\)/)
+  assert.doesNotMatch(index, /await runRuntimeInstall\(\)/)
+  const runtime = readFileSync(join(here, '..', 'lib', 'runtime.mjs'), 'utf8')
+  assert.match(runtime, /DBHUB_NPMMIRROR_REGISTRY = 'https:\/\/registry\.npmmirror\.com\/'/)
+  assert.match(runtime, /args\.push\('--registry', String\(options\.registry\)\)/)
+})
+
 test('client bundle renders both owner views (summary one-liner + page)', () => {
   assert.match(source, /var isPage = props\.view !== "summary";/)
   // The view is chosen at the RETURN, after every hook has run: an early return
