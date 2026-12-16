@@ -69,7 +69,9 @@
 
 执行点：本地手动 + `prepublishOnly` + CI（`.github/workflows/quality.yml`）。
 
-## 零知识自检（模型可见面不得含密码）
+## 凭据不回显自检（插件输出不得含密码）
+
+> 历史上称为「零知识自检」（测试文件仍名 `zero-knowledge.test.mjs`）。6.3 起，用户主动粘进对话的密码 / 连接串可由模型原样传给 `dbhub_configure`（见 REQUIREMENTS R99）；本节校验的是**插件自身产生的可见文本**不回显凭据。
 
 ```bash
 node test/zero-knowledge.test.mjs   # 全绿

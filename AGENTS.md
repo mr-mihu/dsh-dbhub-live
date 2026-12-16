@@ -20,8 +20,8 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 ### 凭据不回显
 - **用户已经给出的凭据可以经模型传回**：只有 `dbhub_configure` 声明 `password` / `dsn`，且只应在用户本会话里已经直接给出时原样传入（`dsn` 可为 URL / JDBC，由 `parseConnectionInput` 解析；只有用户明确说没有密码时 `password:''` 才表示无密码）。不得猜测、编造，也不得主动让用户把密码发到普通聊天里。其它三个工具不得声明这类参数。
 - 插件产生的一切可见文本（结果 / 列表 / 标签 / 错误 / stderr / 诊断）一律过 `connLabel` 或 `scrubSecrets`；`dbhub_configure` 回执、缺失字段提示、探连错误里也不得回显用户传入的 `password` / `dsn`。
-- 模型可见文本（结果/列表/标签/错误/stderr/诊断）一律过 `connLabel` 或 `scrubSecrets`；清洗要折叠任意 URL 连接串的整个 userinfo → [原因](doc/ARCHITECTURE.md#零知识边界)。
-- `connLabel` 是**结构性闸门**：只有 `new URL()` 真正解析成功的串才被信任（`Server=…;pass=…`、Go 风格 `u:secret@tcp(…)`、JDBC 属性后缀、裸路径一律 → 本地化占位 `result.unknownConn`，绝不回显原串）；解析成功的值再过两条 path 闸门——含 `@`（userinfo），或含 key 命中 `/pass|pwd|secret|token|auth|cred/i` 的 `k=v` 对 —— 命中即占位。**不要用密码关键词表代替它**，也不要加"字段里 includes 密码"的判据（会杀掉 `postgres:postgres@…/postgres` 这类正常标签）。`decodeURIComponent` 必须兜底（失败用原串）、`connLabel` 整体 try/catch：单条坏行不得让整份列表抛错 → [原因](doc/ARCHITECTURE.md#零知识边界)。
+- 模型可见文本（结果/列表/标签/错误/stderr/诊断）一律过 `connLabel` 或 `scrubSecrets`；清洗要折叠任意 URL 连接串的整个 userinfo → [原因](doc/ARCHITECTURE.md#凭据不回显边界)。
+- `connLabel` 是**结构性闸门**：只有 `new URL()` 真正解析成功的串才被信任（`Server=…;pass=…`、Go 风格 `u:secret@tcp(…)`、JDBC 属性后缀、裸路径一律 → 本地化占位 `result.unknownConn`，绝不回显原串）；解析成功的值再过两条 path 闸门——含 `@`（userinfo），或含 key 命中 `/pass|pwd|secret|token|auth|cred/i` 的 `k=v` 对 —— 命中即占位。**不要用密码关键词表代替它**，也不要加"字段里 includes 密码"的判据（会杀掉 `postgres:postgres@…/postgres` 这类正常标签）。`decodeURIComponent` 必须兜底（失败用原串）、`connLabel` 整体 try/catch：单条坏行不得让整份列表抛错 → [原因](doc/ARCHITECTURE.md#凭据不回显边界)。
 - `runAdhoc` 的结果**首行 prefix 与正文一起过 `scrubSecrets`**（含调用方传入的 `label`）。
 - 卡片写命令的补丁**只带元数据**（`op/path/title/env/from/ro/source`）：`/op` 响应里没有 `dsn`、没有 `ssh`；镜像要的 DSN 由 `mirrorPatchOf` 从 store 回读（`publishFast` 只喂宿主内存）。
 - 仍只经界面的秘密：SSH 密码 / passphrase、配置页 `configOp` 的连接串。门禁 `test/zero-knowledge.test.mjs` + `test/chat-configure.test.mjs`。
@@ -79,7 +79,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 - `renameWorkspaceEnv` 返回 `{ name, collided, renamed }`：落到已存在的环境必须先确认（`{confirm:true}` / 卡片 `overwrite:true`），未确认则 `renamed:false` 且零写入；`newEnv` 空 = 不改名（不会归一成 `default`）。**冲突判据是 `collided === true`**——用 `!renamed` 会把「改到自己的名字」（`{renamed:false, collided:false}`）误报成「目标环境已存在」；同名 = 无需改名，继续后续写入。`copyFrom` 覆盖已有环境同样先问，且选项取自**源行**（源行没有的只读/隧道即清掉）。
 - 描述符 `{dsn, ro, ssh, dsnPasswordRef?}`：**执行/探连前必须用 `resolveEnvSecrets(credentialsOf(ctx), row)` 解析 SSH ref 与数据库口令 ref**（每次操作重新解析、不缓存；SSH 解析失败 → `result.sshSecretMissing`、数据库口令解析失败 → `result.dsnSecretMissing`，两者都**不 spawn dbhub**，绝不退化成空口令）。`probeConnection` 验有效连接，`probeSshTunnel` 只验 SSH 层（`SSH_LAYER_RE` → 断；否则 `DB_LAYER_RE` / 指名转发目标 → 通；都没有 → unknown）。探连的 ssh 三态：`null` = 用户解除隧道（按无隧道探）/ 对象 = 表单在编辑（先与已存行 merge）/ **缺省 = 卡片三项全空**（`connDraftOf` 不发 `ssh` 键，此时用已存行的隧道——否则探的是裸连接，不是会保存的那条）。
 - 预算 `PROBE_TIMEOUT_MS = 25s` / `PROBE_TIMEOUT_SSH_MS = 45s` < 客户端看门狗 30s/60s；宿主兜底 = 预算 + 500ms → [原因](doc/ARCHITECTURE.md#环境选项与执行预算)。
-- UI 落点：行内 `.dbh-rochip`（点击发 `{op:'options', readOnly}`）；SSH 只进 tooltip；**每环境的行数输入已移除**（`maxRows` 是全局设置，见「设置项」）。见 [doc/CLIENT.md](doc/CLIENT.md)。
+- UI 落点：行内 `.dbh-rochip`（点击发 `{op:'options', readOnly}`）；SSH 只进 tooltip；**每环境的行数输入已移除**（默认返回行数 `defaultMaxRows` 是全局设置，见「设置项」）。见 [doc/CLIENT.md](doc/CLIENT.md)。
 - **结果行数上限只留全局**：设置项 `defaultMaxRows`（`lib/options.mjs`，整数，默认 `0` = 不限）。**每环境的值已弃用**——存储层的 `maxRows` 字段保留兼容（老数据可读写、`0`/`null` 仍是显式 delete），但**不参与任何判定**，卡片也不再提供输入框：每个数据源单独设上限没有真实使用场景，一个全局兜底 + 单次调用覆盖就够了。非法值（负数/小数/非数字/NaN）在 `options.validatePatch` 抛 `code:'badMaxRows'`（**零写入**，到不了 `applyPatch`）→ 卡片 `result.badMaxRows`。**裁剪发生在插件侧**（`capExecuteSqlText`，纯函数）：dbhub 的 `max_rows` 在静态 `[[tools]]` 里、`--dsn` 路径根本没有 TOML，单次调用改不了它，所以插件拿到结果文本后自己裁。只裁 `statements[i].rows` 数组（加 `truncated:true`/`shown:N`，**保留原 `count`**、不二次序列化行值），并在结果**首行**加一条本地化提示（写明本次上限、原行数、「可用 maxRows 覆盖」）；**JSON 解析失败或结构不符一律原样返回**。执行侧优先级 = 调用参数 > 全局设置（`resolveRowCap(args, options.get('defaultMaxRows'))`），参数 `0` = 本次完全不限；`dbhub_execute_sql` 的 `maxRows` **只用于本次裁剪，绝不透传给 dbhub**。门禁 `test/max-rows.test.mjs` + `check:ui` `[48]`。
 
 ### 顺序与复制（拖拽排序 / 跨工作区移动 / 复制数据源）
@@ -98,7 +98,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 
 ### 结果导出（CSV / JSON）
 - **形态**：插件没有结果卡片可挂按钮，导出是**工具参数**——`dbhub_execute_sql` 的可选 `export: 'csv' | 'json'`；省略时行为逐字节不变。命中时把这条 SQL 的**结果行**写成本机文件，回执**只给摘要 + 文件绝对路径**（不再内联行数据）——大结果因此不占模型上下文。与 `maxRows` 一样，`export` **绝不透传给 dbhub**。
-- **行数上限**：导出**默认绕过环境的 `maxRows`**（导出就是"我要全部"）；只有调用方**显式传 `maxRows`** 才按它截断，并沿用既有截断提示语义（`result.rowsTruncated` 仍是回执首行，`count` 仍保留原值）。不设 `export` 的路径完全不变（`resolveRowCap`）。
+- **行数上限**：导出**默认绕过全局 `defaultMaxRows`**（导出就是"我要全部"）；只有调用方**显式传 `maxRows`** 才按它截断，并沿用既有截断提示语义（`result.rowsTruncated` 仍是回执首行，`count` 仍保留原值）。不设 `export` 的路径完全不变（`resolveRowCap`）。
 - **多语句**：csv = **每个 statement 一个文件**（`…-1.csv`、`…-2.csv`…）；json = **一个文件**装整个 `{source, statements:[{sql,rows,count}], exportedAt}` 载荷（**不含 DSN**，`count` 取 dbhub 原值）。
 - **落盘**：默认 `join(DATA_DIR, 'exports')`；目录 `0o700`、文件 `0o600`（沿用 `tightenStorageModes` 的约定，Windows 靠 profile ACL）。写入用 `flag:'wx'`——同名**绝不覆盖**，同一秒的再次导出自动加 `-2` 后缀。文件名 = `<sourceId 的 ASCII 安全化>-<yyyymmdd-hhmmss>-<seq>.<csv|json>`，时间戳取 **UTC**（跨时区可复现）；安全化 = `[A-Za-z0-9_-]` 原样、其余按 UTF-8 字节百分号转义（`/`→`%2F`、`\`→`%5C`、`.`→`%2E`，所以不可能出现路径分隔符、`..`、控制字符或虚线转义），超 `EXPORT_STEM_MAX = 64` 时留可读头 + `shortHash(原名)`，`con`/`nul` 等 Windows 保留名加 `_` 前缀（`test/export.test.mjs` 用 `../`、`\`、中文、emoji、200 字符钉住）。
 - **导出目录 `exportDir`（配置项，默认 `''`）**：`''` = 上面的默认目录；非空 = 用户指定目录。`~` / `~/` / `~\` 展开到用户 home；**相对路径按 `$DSH_HOME` 解析**（不是工作区——同一个配置必须在所有工作区指同一处）。解析是纯函数 `resolveExportDir`（export.mjs，规范化并去掉尾分隔符——Windows 上 `<盘符>:\dir\` 与 `…\dir` 是同一目录），导出调用点在 `tools.mjs` 的 `exportReceiptText` 里把解析结果作为 `dir` 传给 `writeExportFiles`（**export.mjs 不读 options**，避免反向依赖）。

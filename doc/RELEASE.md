@@ -44,7 +44,7 @@ node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
 
 每个目标跑两段：
 
-1. **装旧版**（`--baseline <version>`，默认 `5.2.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改两项设置（`updateIntervalDays` / `showSidebarEntry`）。
+1. **装旧版**（`--baseline <version>`，默认 `5.2.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改两项设置（`updateIntervalDays` / `showSidebarEntry`；`updateIntervalDays` 是旧版字段，6.2 起已从当前插件移除，仅用于验证升级迁移）。
 2. **就地升级**到被测产物（同一条 `dsh plugin add` 路径，同一 home），再 boot 一次，然后跑**既有全套探针**（界面/通道是否还正常）+ 升级专属断言。
 
 升级专属断言（都在 `report.json` 的 `targets[].upgrade` 里）：
@@ -155,11 +155,11 @@ gh release create vX.Y.Z --latest --title "vX.Y.Z" --notes-file <notes> .qa/dsh-
 
 **给代理的默认行为**：本仓库里代理只往 `dev` 提交/推送；`main` 只通过 PR 合入。需要动 `main` 或发 npm 时先停下来向用户确认。
 
-## 预览版先发、后跑矩阵（`-rc` 专用）
+## 预发布版先发、后跑矩阵（`-dev` / `-rc` 专用）
 
 测试版（`6.0.0-rc.1` 这类）**允许在矩阵跑之前发布**，发到 `dev` tag，绝不覆盖 `latest`：
 
-1. 本地四门禁 + `test:unit` + 在**最新预发布 harness**（当前 `0.2.2-rc.x`）上跑一次真实浏览器回归；
+1. 本地四门禁 + `test:unit` + 在**最新预发布 harness**（当前 `0.3.0-rc.2`）上跑一次真实浏览器回归；
 2. `npm pack` 产物交给用户 `npm publish … --tag dev`（在目录里发时 `prepublishOnly` 会跑，证据类问题在预览版上只作警告）；成功后取回 registry 那一份，用 `gh release create --prerelease` 附上——**顺序仍是先 npm 后 GitHub**；
 3. **发完立刻**用 **registry 上的包**装到各声明版本上跑 `npm run test:release`，产出证据；
 4. 证据齐了再考虑 `x.y.z` 正式版（此时 `release:preflight` 对证据是硬阻断）。

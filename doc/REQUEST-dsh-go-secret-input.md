@@ -2,6 +2,7 @@
 
 > 这份文件是给 [dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) 的 issue 草稿（功能请求），也是本插件的适配依据。dsh-Go 有「暂不接受外部 PR」的政策，所以这里只提需求、不附补丁。
 > 现状核对基于 dsh-Go `main` 的 `6db08d2e2`（App `1.1.0+1`）与 DSH `0.2.2-rc.3`。
+> 以下版本号是起草时的快照；本插件当前实测的支持版本以 [SUPPORT-MATRIX.md](SUPPORT-MATRIX.md) 为准（当前覆盖至 DSH 0.3.0-rc.2）。
 
 ## 一句话
 
@@ -9,7 +10,7 @@
 
 ## 现在卡在哪
 
-dsh-dbhub-live 的手机端面板（视图协议 v1）能看状态、能测连接、能改五项不涉及密钥的设置，但**加/改一条数据库连接做不了**，因为要收两个秘密：连接串里的口令，和可选 SSH 隧道的口令。手机用户只能点「在网页版设置」绕过去。
+dsh-dbhub-live 的手机端面板（视图协议 v1）能看状态、能测连接、能改四项不涉及密钥的设置（`defaultMaxRows` / `batchConcurrency` / `showSidebarEntry` / `announceAccessPolicy`；旧的 `updateIntervalDays` 已随 6.2 移除），但**加/改一条数据库连接做不了**，因为要收两个秘密：连接串里的口令，和可选 SSH 隧道的口令。手机用户只能点「在网页版设置」绕过去。
 
 绕不过去的原因有三条，都在协议层面，不是插件偷懒：
 
