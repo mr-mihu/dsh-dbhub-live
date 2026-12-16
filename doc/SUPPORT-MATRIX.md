@@ -6,10 +6,10 @@
 > 重新生成：`node release-test/support-matrix.mjs --write`　校验结构：`--check`　校验证据是否过期（仅本机有报告时）：`--check-evidence`
 
 - 插件版本：`6.3.0-dev.1`
-- 矩阵指纹：`1bf2117b276e`（证据摘要按当前矩阵盖章；增减 target 后必须重跑 `--write`）
-- 最近一次完整测试：`20261214-113753-1bf211`（2026-12-14T03:38:22.255Z，green）
+- 矩阵指纹：`bf5e5e5e2bec`（证据摘要按当前矩阵盖章；增减 target 后必须重跑 `--write`）
+- 最近一次完整测试：尚无完整矩阵运行
 - 最近一次 AI 判定：pass — dsh-dbhub-live maintainer (agent) @ 2026-12-14T04:05:00.000Z
-- 声明范围：0.2.1-rc.5 起至 0.3.0-rc.1（0.2.1 / 0.2.2 / 0.2.3 / 0.3.0，含预发布）
+- 声明范围：0.2.1-rc.5 起至 0.3.0-rc.2（0.2.1 / 0.2.2 / 0.2.3 / 0.3.0，含预发布）
 
 ## 版本口径（2026-12 起）
 
@@ -25,7 +25,7 @@
 | `0.2.1` | `0.2.1-rc.5` | modern | modern | 0.2.1 线（旧版本线）：按版本号覆盖，rc.5 是该线最新构建 | 2026-12-14 · d1e23061 | ✅ 通过 |
 | `0.2.2` | `0.2.2-rc.5` | modern | modern | 0.2.2 线（旧版本线）：按版本号覆盖，rc.5 是该线最新构建（长期是用户默认装到的版本） | 2026-12-14 · d1e23061 | ✅ 通过 |
 | `0.2.3` | `0.2.3-alpha.4` | modern | modern | 0.2.3 线（旧版本线，npm 上只有 alpha）：按版本号覆盖，alpha.4 是该线最新构建 | 2026-12-14 · d1e23061 | ✅ 通过 |
-| `0.3.0` | `0.3.0-rc.1` | modern | modern | 0.3.0 线（新版本线，npm dist-tag latest / next 指向它）：新版本号出现即覆盖，不跳过预发布 | 2026-12-14 · d1e23061 | ✅ 通过 |
+| `0.3.0` | `0.3.0-rc.2` | modern | modern | 0.3.0 线（新版本线，npm dist-tag latest / next 指向它）：新版本号出现即覆盖，不跳过预发布 | 未验证 | — |
 
 ## 观察项（advisory：只报告，不阻塞）
 
@@ -63,4 +63,4 @@
 
 ## 已知声明偏差
 
-无：矩阵与 `dsh.compatibility.dshReleases` 一致，且没有低于最低支持版本的 target。
+- ⚠️ package.json dsh.compatibility.dshReleases advertises 0.3.0-rc.1, but matrix.json has no such target — test it or drop the claim

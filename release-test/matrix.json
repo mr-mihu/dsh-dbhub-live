@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2026-12-16",
   "notes": [
     "Single source of truth for which DSH versions this plugin declares support for.",
     "tier=declared is blocking: a release may not ship while any declared target fails.",
@@ -52,7 +52,7 @@
     },
     {
       "line": "0.3.0",
-      "version": "0.3.0-rc.1",
+      "version": "0.3.0-rc.2",
       "tier": "declared",
       "era": "modern",
       "ui": "modern",

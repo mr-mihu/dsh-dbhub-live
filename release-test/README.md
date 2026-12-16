@@ -23,8 +23,8 @@ node release-test/run.mjs --tier upgrade   # ⑤ 跨版本升级档（正式版�
 单个版本调试（**不能**作为发版依据）：
 
 ```powershell
-node release-test/run.mjs --only 0.3.0-rc.1
-node release-test/run.mjs --only 0.2.3-alpha.4,0.3.0-rc.1 --keep
+node release-test/run.mjs --only 0.3.0-rc.2
+node release-test/run.mjs --only 0.2.3-alpha.4,0.3.0-rc.2 --keep
 node release-test/run.mjs --tarball ..\dsh-dbhub-live-5.1.0.tgz   # 测一个已发布的产物
 ```
 
