@@ -71,7 +71,7 @@ function okHandle(argv) {
           : {
               protocolVersion: '2025-03-26',
               capabilities: {},
-              serverInfo: { name: 'fake-dbhub', version: '2.1.0' },
+              serverInfo: { name: 'fake-dbhub', version: '2.2.0' },
             }
         queueMicrotask(() => {
           if (onData) onData(JSON.stringify({ jsonrpc: '2.0', id: req.id, result }) + '\n')

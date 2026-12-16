@@ -41,7 +41,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 - **等人工具不得声明工具级 `timeoutMs`**：`dbhub_configure`（口令/DSN 弹窗）与 `dbhub_execute_sql`（写授权弹窗）都不设。`defineTool({timeoutMs})` 到点会 abort `exec.signal`，approval 把 abort 折成 `cancelled`——用户只是没顾上看弹窗，两分钟后就被判成「拒绝」并让模型以为工具坏了（真实会话日志里被取消的 dbhub 授权全部卡在整 60s，正是 `execute_sql` 原来的 60000）。不设不会失守：机器侧仍由 `MCP_INIT_TIMEOUT_MS` / `MCP_CALL_TIMEOUT_MS` / 探针预算兜底，用户中断（Esc）照常走 abort。不等人的 `dbhub_list_sources`（30s）/ `dbhub_search_objects`（60s）保留上限。门禁 `test/tool-timeouts.test.mjs`。
 - **上限与解码**：stdout 用 `StringDecoder('utf8')` 累积解码（`String(chunk)` 会把跨 64KiB 边界的中文切成 `U+FFFD`），行用片段数组而非 `buf +=`（32MB 单行 3.6s 同步拷贝）；超 `MAX_LINE_BYTES = 8 MiB`（单行）/ `MAX_RESPONSE_BYTES = 64 MiB`（累计）→ `code:'MCP_TOO_LARGE'` + 终止本次调用。
 - **pending 的 key 是字符串 id**（`String(msg.id)`，number 与字符串回包都能匹配）；`handle.stdin` 必须挂 `'error'` 监听（写已关闭管道 → `settleAll`，否则是 uncaught）；`waitForExit` 返回 `false` 要再 `terminate()` 一次并 `warnOnce`（不含路径）。
-- **运行时只有两条来源**：用户自装（PATH / mise）或**一次经用户同意**的固定版本安装（`DBHUB_PINNED_VERSION = '2.1.0'`，见「dbhub 运行时」）。任何路径都不得在用户未同意时启动安装：boot 只探测已有可执行文件，工具侧缺件时经 `approval.request` 问一次（`ensureDbhubRuntime`），拒绝就回可行动文案。安装 npm 也必须 drain stdout 且有总超时（`DBHUB_INSTALL_TIMEOUT_MS = 180s`）：stdout 无人读 → 64KiB 管道写满 → 安装永不退出 → `installingDbhub` 永不落 → 本会话 dbhub 永久不可用。
+- **运行时只有两条来源**：用户自装（PATH / mise）或**一次经用户同意**的固定版本安装（`DBHUB_PINNED_VERSION = '2.2.0'`，见「dbhub 运行时」）。任何路径都不得在用户未同意时启动安装：boot 只探测已有可执行文件，工具侧缺件时经 `approval.request` 问一次（`ensureDbhubRuntime`），拒绝就回可行动文案。安装 npm 也必须 drain stdout 且有总超时（`DBHUB_INSTALL_TIMEOUT_MS = 180s`）：stdout 无人读 → 64KiB 管道写满 → 安装永不退出 → `installingDbhub` 永不落 → 本会话 dbhub 永久不可用。
 - 能力探测按 `exe + mtimeMs` 进程内缓存（`lib/capability.mjs`）：每次 TOML 调用重扫 6 个候选 × 6 层 + `readFileSync` 是不必要的；命中返回**副本**，调用方改不动缓存。
 - `waitForExit` 的等待也是**有界**的（`EXIT_WAIT_MS = 5s`）：逃出受管进程组的后代会让它永不 settle，超时按 `false` 处理（再杀一次 + 只警告一次）。
 - `MAX_RESPONSE_BYTES` 是**每个客户端一生累计**：单次超过 64 MiB 的合法导出会被 `MCP_TOO_LARGE` 切断，这是有意的取舍（宁可明确失败，也不把宿主内存吃满）。
@@ -49,7 +49,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 - `apply()` 只注册工具 + `startBackgroundBoot` bookkeeping；dbhub 解析发生在每次调用（`runtime.json` 缓存）；无数据源照常启动。
 
 ### dbhub 运行时（固定版本 + 单次审批）
-- **版本是常量**：`lib/runtime.mjs` 的 `DBHUB_PINNED_VERSION = '2.1.0'` + `DBHUB_PACKAGE`，安装串 `DBHUB_INSTALL_SPEC` 恒为 `<包>@<版本>`。**没有任何开关能改它**（没有 `dbhubPackage` 选项、没有 `DSH_DBHUB_PACKAGE`），也没有 `latest`、没有 `^`/`~` 范围。升级 = 改常量 + 重跑实测，随插件发版。
+- **版本是常量**：`lib/runtime.mjs` 的 `DBHUB_PINNED_VERSION = '2.2.0'` + `DBHUB_PACKAGE`，安装串 `DBHUB_INSTALL_SPEC` 恒为 `<包>@<版本>`。**没有任何开关能改它**（没有 `dbhubPackage` 选项、没有 `DSH_DBHUB_PACKAGE`），也没有 `latest`、没有 `^`/`~` 范围。升级 = 改常量 + 重跑实测，随插件发版。
 - **安装只在用户同意后发生，入口两个**：① `ensureDbhubRuntime(ctx, subprocess, exec)`（tools.mjs）先 `resolveDbhubExe`（持久化路径 → mise → PATH），缺件才 `approval.request` 问**一次**（`approval.installReason` 写明包名、版本、体积），`allowed-once` 之后才 `installDbhub`；拒绝 / `unavailable` / `never` / 子代理无父会话 → 本地化拒绝文案（`result.installDenied` / `installNoApproval` / `installDelegatedNoChannel`），**零下载**。② 设置页 / 插件详情页 / 启用引导的安装按钮发 `{op:'dbhubInstall', registry?}`，**点击即同意**，不经 approval。`runOp` 调 `startRuntimeInstall` 立即返回、**不等 npm**（HTTP 写超时 90s 小于安装预算 180s，重载也能看到进度）；`runtimeInstall` 是 `createHostCore` 的内存状态 `{phase:'installing'|'success'|'failed', channel, startedAt, finishedAt, error}`（进程退出回到 idle，不持久化），以 JSON 放在 `/state` 的 `dbhubInstall`，客户端 `runtimeOf` 解析；现有 1.5s `/state` 轮询让所有入口一致显示。失败可重试；**默认源失败后 UI 才提供显式 npmmirror 重试**（`DBHUB_NPMMIRROR_REGISTRY` → 本次 `--registry`），普通安装不加 `--registry`，沿用 npm registry / `.npmrc` / 代理。
 - **boot 不安装**：`startBackgroundBoot` 只 `resolveDbhubExe` 探测已有二进制（`DBHUB_NOT_INSTALLED` 只打一行日志），能力探测因此永远不触发网络。
 - **没有自动更新**：`maybeRefreshDbhub` 已删除，`updateIntervalDays` 选项与设置项一起删除；`runtime.json` 的 `dbhubInstallAt` 只作时间戳展示。
@@ -63,7 +63,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 - TOML 里秘密只写 `${DSH_DBHUB_SEC_*}` 占位符，真值走子进程 env；**引用集合 == env 键集合**（`test/toml.test.mjs`）。
 - `tomlString` 转义**全部** TOML 禁止的字符：`\\ " \r \n \t` 之外还有 C0 控制符与 DEL（`\b`/`\f` 用短转义，其余 `\uXXXX`）。裸控制符让整份文档不可解析，而 dbhub 的报错不指名字段——一个控制符会伪装成「隧道坏了」（`test/toml.test.mjs`）。
 - `[[tools]]` 是白名单：只读必须写**两条** → [原因](doc/ARCHITECTURE.md#一次性toml的由来)。
-- 版本门槛：**本插件安装并实测的是 2.1.0**；自装的 1.4.0+ 仍可用（TOML 方言就按它写的），`< 1.0.0` 拒绝（`result.dbhubTooOld`）；不生成未实测写法。
+- 版本门槛：**本插件安装并实测的是 2.2.0**；自装的 1.4.0+ 仍可用（TOML 方言就按它写的），`< 1.0.0` 拒绝（`result.dbhubTooOld`）；不生成未实测写法。
 - 临时文件在 `$DSH_HOME/storages/dsh-dbhub-live/tmp/`：`finally` 尽力删 + boot 时 `sweepTempToml()`。
 
 ### 环境选项（只读 / SSH / 结果行数上限）

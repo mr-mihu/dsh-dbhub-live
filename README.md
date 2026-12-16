@@ -21,7 +21,9 @@
 | 功能 | 一句话 | 详情 |
 | --- | --- | --- |
 | 多连接 / 多工作区 | 一个工作区可挂多个环境（`default` / `prod` / `dev`…，名字支持中文），各自独立、不串库。 | [连接管理](https://github.com/mr-mihu/dsh-dbhub-live/blob/dev/doc/REQUIREMENTS.md#三连接管理) |
+| 对话里配连接 | 直接告诉 AI 连接信息，或贴一段 JDBC / URL 连接串；已经给的直接用，缺什么才问什么，保存后自动试连。 | [对话优先配置](https://github.com/mr-mihu/dsh-dbhub-live/blob/dev/doc/REQUIREMENTS.md#63-对话优先配置) |
 | 只读模式与 SSH 隧道 | 按环境开启：只读由 dbhub 原生拒绝写操作，隧道让跳板机后面的库也能连。 | [环境选项](https://github.com/mr-mihu/dsh-dbhub-live/blob/dev/doc/REQUIREMENTS.md#十二环境选项与上游能力门槛) |
+| 安装 dbhub 运行时 | 设置页顶部、插件详情页和启用后的引导卡都能点安装；有进度、可重试，默认源失败时可用 npmmirror 镜像重试。 | [运行时安装](https://github.com/mr-mihu/dsh-dbhub-live/blob/dev/doc/REQUIREMENTS.md#五执行与运行保障) |
 | `@` 选数据源 | 打 `@` 列出当前工作区的连接；别的库按 Tab 进「其他工作区的连接」。一条消息可引用多个，各自落在自己的库上。 | [多选引用](https://github.com/mr-mihu/dsh-dbhub-live/blob/dev/doc/REQUIREMENTS.md#十五输入框-数据源引用一条消息可多选) |
 | 结果行数上限 | 全局设一个默认上限（单次调用可用 `maxRows` 覆盖），免得一次 `select *` 把整张表灌进上下文。 | [上限与落点](https://github.com/mr-mihu/dsh-dbhub-live/blob/dev/doc/CLIENT.md#环境选项的落点只读-ssh-结果行数上限) |
 | 排序与复制 | 行可拖拽排序、拖到别的工作区、一键复制；只有行首手柄能拖，行内文字照常选中复制。 | [排序与复制](https://github.com/mr-mihu/dsh-dbhub-live/blob/dev/doc/REQUIREMENTS.md#二十一数据源拖拽排序跨工作区移动与复制) |
@@ -109,7 +111,7 @@ dsh plugin --profile web add dsh-dbhub-live        # web 端
 dsh plugin --profile desktop add dsh-dbhub-live    # 桌面端
 ```
 
-没有 `dsh` 命令就在前面加 `npx @deepseek-ai/dsh`；桌面端也可以在 **左侧菜单 → 插件** 页里搜索安装。装完**重启 `dsh web`**。第一次使用还差一个 **dbhub 运行时**：在插件详情页点「安装 dbhub」（标题下方会显示「需要安装运行时」），或到 **设置 → DBHub 数据库工具** 顶部点「安装 dbhub」。它固定为 `@bytebase/dbhub@2.1.0`，约 75 MB，只装一次，之后不会自动更新；安装中和失败后都有就地提示、重试入口。也可以先添加数据库连接，在第一次查询时按 DSH 的授权弹窗安装。
+没有 `dsh` 命令就在前面加 `npx @deepseek-ai/dsh`；桌面端也可以在 **左侧菜单 → 插件** 页里搜索安装。装完**重启 `dsh web`**。第一次使用还差一个 **dbhub 运行时**：在插件详情页点「安装 dbhub」（标题下方会显示「需要安装运行时」），或到 **设置 → DBHub 数据库工具** 顶部点「安装 dbhub」。它固定为 `@bytebase/dbhub@2.2.0`，约 75 MB，只装一次，之后不会自动更新；安装中和失败后都有就地提示、重试入口。也可以先添加数据库连接，在第一次查询时按 DSH 的授权弹窗安装。
 
 ## 快速开始
 
@@ -136,12 +138,12 @@ dsh plugin --profile desktop add dsh-dbhub-live    # 桌面端
 | 现象 | 处理 |
 | --- | --- |
 | 面板一直「读取不到插件状态」或看不到连接 | 到 **设置 → 插件** 确认这一行是启用状态；刚升级过版本就重启一次 DSH。工具调用不受影响。 |
-| 某个连接认证失败 | 只影响该环境这一次调用：到配置页改口令（也可以让 AI 用 `dbhub_configure` 引导你在界面里填），其它连接照常。 |
+| 某个连接认证失败 | 只影响该环境这一次调用：到配置页改口令，或直接在对话里把新的连接信息告诉 AI（在对话里给出的凭据会留在会话上下文），其它连接照常。 |
 | 隧道配好了还是连不上 | 先点「测试 SSH 隧道」：报**数据库层**错误说明隧道已通，问题在后面的库（认证 / 库名 / 地址）；连接串里的地址必须是**从跳板机看过去**的地址——这是最常见的原因。 |
 | 导出失败 | 回执会给出错误码并改回内联结果，查询本身不失败；多半是 `exports/` 没写权限或磁盘满。 |
 | 提示 dbhub 版本过旧 | 只读与 SSH 隧道需要 dbhub 1.4.0+：升级 dbhub，或删掉 `~/.dsh/storages/dsh-dbhub-live/dbhub-runtime` 后让它重新问你要不要安装。 |
 | 授权弹窗放在那儿没点，会自己消失吗 | **不会**。写语句的授权弹窗会一直等，直到你点「允许」或「拒绝」，或你中断本轮——只有这两种才算你的决定。忘了点也不会变成「AI 被拒绝」。 |
-| 第一次安装 / 第一次查询时提示「安装 dbhub 运行时」 | 装的是固定版本 `@bytebase/dbhub@2.1.0`（含 4 个驱动，约 75 MB），只装一次、之后不做任何自动更新。安装会走 **npm 软件源，不访问 GitHub**；默认跟随本机 npm 的 registry / `.npmrc` / 代理设置。若默认源失败，提示里可点「改用 npmmirror 镜像重试」。拒绝安装就不下载，查询会返回一条可行动的说明；想自己装就先 `npm i -g @bytebase/dbhub@2.1.0`，插件会优先用 PATH 里那份。 |
+| 第一次安装 / 第一次查询时提示「安装 dbhub 运行时」 | 装的是固定版本 `@bytebase/dbhub@2.2.0`（含 4 个驱动，约 75 MB），只装一次、之后不做任何自动更新。安装会走 **npm 软件源，不访问 GitHub**；默认跟随本机 npm 的 registry / `.npmrc` / 代理设置。若默认源失败，提示里可点「改用 npmmirror 镜像重试」。拒绝安装就不下载，查询会返回一条可行动的说明；想自己装就先 `npm i -g @bytebase/dbhub@2.2.0`，插件会优先用 PATH 里那份。 |
 
 升级之后出现的问题（行为变化、兼容性、回退）见对应版本的 [GitHub Releases](https://github.com/mr-mihu/dsh-dbhub-live/releases)。
 
