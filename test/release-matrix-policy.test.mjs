@@ -52,6 +52,8 @@ test('legacy 0.2.x still allows only one target per version number', () => {
 
 test('0.3.x allows multiple targets on one version line', () => {
   const clone = structuredClone(matrix)
-  assert.equal(clone.targets.filter((t) => t.line === '0.3.0').length, 2)
+  const builds = clone.targets.filter((t) => t.line === '0.3.0')
+  assert.ok(builds.length >= 2)
+  assert.equal(new Set(builds.map((t) => t.version)).size, builds.length)
   assert.doesNotThrow(() => validateMatrix(clone))
 })
