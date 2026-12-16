@@ -85,7 +85,7 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 <!-- release-test:versions:begin -->
 ## Supported version range
 
-**From DSH 0.2.1 (lines 0.2.1 / 0.2.2 / 0.2.3 / 0.3.0, prereleases included)** — 4 version numbers covered, not all verified yet (last verified 2026-12-14).
+**From DSH 0.2.1 (lines 0.2.1 / 0.2.2 / 0.2.3 / 0.3.0, prereleases included)** — 4 version numbers covered, verified (last verified 2026-12-16).
 
 > Scope: `-rc` / `-alpha` builds of one version number count as one entry (newest build of the line); from 0.3.x every new version number adds an entry.
 
@@ -94,10 +94,10 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 
 | DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0.2.1` | `0.2.1-rc.5` | modern | 4.3s | 21 | ✅ pass | 2026-12-14 · d1e23061 |
-| `0.2.2` | `0.2.2-rc.5` | modern | 4.1s | 21 | ✅ pass | 2026-12-14 · d1e23061 |
-| `0.2.3` | `0.2.3-alpha.4` | modern | 4.5s | 21 | ✅ pass | 2026-12-14 · d1e23061 |
-| `0.3.0` | `0.3.0-rc.2` | modern | — | — | — | 未验证 |
+| `0.2.1` | `0.2.1-rc.5` | modern | 4.7s | 21 | ✅ pass | 2026-12-16 · 55f0d952 |
+| `0.2.2` | `0.2.2-rc.5` | modern | 4.5s | 21 | ✅ pass | 2026-12-16 · 55f0d952 |
+| `0.2.3` | `0.2.3-alpha.4` | modern | 5.5s | 21 | ✅ pass | 2026-12-16 · 55f0d952 |
+| `0.3.0` | `0.3.0-rc.2` | modern | 7.6s | 21 | ✅ pass | 2026-12-16 · 55f0d952 |
 
 </details>
 
