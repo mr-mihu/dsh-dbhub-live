@@ -94,12 +94,12 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 
 | DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0.2.1` | `0.2.1-rc.5` | modern | 4.5s | 21 | ✅ pass | 2026-12-16 · e6011b29 |
-| `0.2.2` | `0.2.2-rc.5` | modern | 4.9s | 21 | ✅ pass | 2026-12-16 · e6011b29 |
-| `0.2.3` | `0.2.3-alpha.4` | modern | 28.7s | 21 | ✅ pass | 2026-12-16 · e6011b29 |
-| `0.3.0-rc.1` | `0.3.0-rc.1` | modern | 28.8s | 21 | ✅ pass | 2026-12-16 · e6011b29 |
-| `0.3.0-rc.2` | `0.3.0-rc.2` | modern | 3.7s | 21 | ✅ pass | 2026-12-16 · e6011b29 |
-| `0.3.0-rc.3` | `0.3.0-rc.3` | modern | 3.1s | 21 | ✅ pass | 2026-12-16 · e6011b29 |
+| `0.2.1` | `0.2.1-rc.5` | modern | 5.1s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
+| `0.2.2` | `0.2.2-rc.5` | modern | 5.9s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
+| `0.2.3` | `0.2.3-alpha.4` | modern | 6.5s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
+| `0.3.0-rc.1` | `0.3.0-rc.1` | modern | 6.4s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
+| `0.3.0-rc.2` | `0.3.0-rc.2` | modern | 2.9s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
+| `0.3.0-rc.3` | `0.3.0-rc.3` | modern | 3.1s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
 
 </details>
 
