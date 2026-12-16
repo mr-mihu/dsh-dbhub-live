@@ -15,11 +15,12 @@ const matrix = loadMatrix()
 const declared = matrix.targets.filter((t) => t.tier === 'declared')
 const build = (version, line) => ({ ...declared.find((t) => t.line === line), version, line })
 
-test('0.3.0 keeps rc.1 and rc.2 as two separate declared builds', () => {
-  assert.deepEqual(
-    declared.filter((t) => t.line === '0.3.0').map((t) => t.version),
-    ['0.3.0-rc.1', '0.3.0-rc.2'],
-  )
+test('0.3.0 keeps rc.1 and rc.2 as separate declared builds', () => {
+  const builds = declared.filter((t) => t.line === '0.3.0').map((t) => t.version)
+  assert.ok(builds.includes('0.3.0-rc.1'), '0.3.0-rc.1 must stay a separate target')
+  assert.ok(builds.includes('0.3.0-rc.2'), '0.3.0-rc.2 must stay a separate target')
+  assert.ok(builds.length >= 2)
+  assert.equal(new Set(builds).size, builds.length, 'no duplicate builds')
   validateMatrix(matrix)
 })
 

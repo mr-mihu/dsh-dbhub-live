@@ -68,7 +68,16 @@
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.3.0 线（新版本线，npm dist-tag latest / next 指向它）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.2 的独立实测",
+      "why": "0.3.0 线（新版本线）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.2 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.3",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线，npm dist-tag latest / next 指向它）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.3 的独立实测",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     }
   ]
