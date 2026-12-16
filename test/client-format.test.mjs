@@ -131,6 +131,14 @@ test('host-owned runtime install state is exposed and the op does not await npm'
   assert.match(runtime, /args\.push\('--registry', String\(options\.registry\)\)/)
 })
 
+test('tiled connection grid uses auto-fit so sparse rows take the available width', () => {
+  // auto-fill reserves all four tracks even with 1-2 connections: the card stays
+  // at the 320px minimum and the connection label truncates while the right side
+  // of the grid is empty. auto-fit collapses the empty tracks.
+  assert.match(source, /\.dbh-tiles\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(280px,1fr\)\);gap:8px;\}/)
+  assert.match(source, /\.dbh-wide \.dbh-tiles\{grid-template-columns:repeat\(auto-fit,minmax\(320px,1fr\)\);\}/)
+})
+
 test('client bundle renders both owner views (summary one-liner + page)', () => {
   assert.match(source, /var isPage = props\.view !== "summary";/)
   // The view is chosen at the RETURN, after every hook has run: an early return

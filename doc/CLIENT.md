@@ -28,6 +28,7 @@
 - 侧边栏由 `syncSidebar()` 挂 `face.subscribe` 按 view 即时 register/dispose；判定 `sidebarWanted()` = `view.enabled === true && view.showSidebarEntry !== false`。**「未知」不注册**：`enabled` 必须是字面 `true`（读不到状态、或读失败时没有入口），因为 `syncSidebar` 只在 publish 时触发，用 `enabled !== false` 会在首帧就把入口挂上去、并且带着一个指向"打不开的页面"的快捷方式。
 - 注册不存在的 slot 会被静默忽略（「配置页消失」就是这么来的），别改回已删除的 slot。
 - 0.3.x 的三个插件页 slot 是**增量入口**，旧版本没有它们时注册回调不触发，设置卡片 / 侧边栏入口照常；它们与设置页的 runtime 安装条共享 `/state` 的 `dbhubRuntime` 与宿主内存里的 `dbhubInstall`（点击安装不等待 npm，靠既有 1.5s 轮询看到进程）。
+- **稀疏连接列表也用满宽度**：单环境平铺的 `.dbh-tiles` 用 `repeat(auto-fit,minmax(280px,1fr))`（宽屏是 320px），不是 `auto-fill`：`auto-fill` 即使只有一两个连接也预留 4 条列轨道，卡片停在最小宽度、连接串前缀被省略号截断而右侧大面积空白。`auto-fit` 折叠空轨道让卡片占满可用宽度；连接多时仍退化为 2/1 列，手机 `1fr` 不受影响。
 
 ## host face：探测与写回（别退回 inject）
 
