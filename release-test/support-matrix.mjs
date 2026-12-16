@@ -24,7 +24,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { REPO_ROOT, readJson } from './lib/util.mjs'
-import { loadMatrix, matrixClaimWarnings, matrixHash } from './lib/matrix.mjs'
+import { loadMatrix, matrixClaimWarnings, matrixHash, versionTitle } from './lib/matrix.mjs'
 import { packageMeta } from './lib/artifact.mjs'
 import { latestRun, listRuns } from './lib/runs.mjs'
 import { loadVerdict } from './lib/verdict.mjs'
@@ -204,8 +204,10 @@ const allGreen = declared.every((t) => {
   return e && (e.status === 'pass' || e.status === 'warn')
 })
 
-const zhRange = `**DSH ${lowestLine} 起（${versionLines.join(' / ')} 共 ${versionLines.length} 条版本线，含预发布）** — ${declared.length} 个版本号已覆盖${allGreen ? '，实测通过' : '，尚未全部通过'}${latestDate ? `（最近验证 ${latestDate}）` : ''}。`
-const enRange = `**From DSH ${lowestLine} (lines ${versionLines.join(' / ')}, prereleases included)** — ${declared.length} version numbers covered${allGreen ? ', verified' : ', not all verified yet'}${latestDate ? ` (last verified ${latestDate})` : ''}.`
+const titleOf = (target) => versionTitle(target, declared)
+
+const zhRange = `**DSH ${lowestLine} 起（${versionLines.join(' / ')} 共 ${versionLines.length} 条版本线，含预发布）** — ${declared.length} 个构建已覆盖${allGreen ? '，实测通过' : '，尚未全部通过'}${latestDate ? `（最近验证 ${latestDate}）` : ''}。`
+const enRange = `**From DSH ${lowestLine} (lines ${versionLines.join(' / ')}, prereleases included)** — ${declared.length} builds covered${allGreen ? ', verified' : ', not all verified yet'}${latestDate ? ` (last verified ${latestDate})` : ''}.`
 
 const STATUS_ZH = { pass: '✅ 通过', warn: '⚠️ 通过（有告警）', fail: '❌ 失败', error: '💥 错误' }
 const STATUS_EN = { pass: '✅ pass', warn: '⚠️ pass with notes', fail: '❌ fail', error: '💥 error' }
@@ -230,7 +232,7 @@ function detailTable(targets, lang) {
     const status = e ? (zh ? STATUS_ZH : STATUS_EN)[e.status] ?? e.status : '—'
     const ui = zh ? UI_ZH[target.ui] ?? target.ui : target.ui
     rows.push(
-      `| \`${lineOf(target)}\` | \`${target.version}\` | ${ui} | ${fmtReady(e?.readyMs)} | ${pass} | ${status}${fmtProvision(e, zh)} | ${fmtWhen(e)} |`,
+      `| \`${titleOf(target)}\` | \`${target.version}\` | ${ui} | ${fmtReady(e?.readyMs)} | ${pass} | ${status}${fmtProvision(e, zh)} | ${fmtWhen(e)} |`,
     )
   }
   return rows.join('\n')
@@ -241,7 +243,7 @@ const zhBlock = `${BEGIN}
 
 ${zhRange}
 
-> 口径：同一个版本号的 \`-rc\` / \`-alpha\` 只算一条（测该线最新构建）；0.3.x 起每出现一个新版本号就增加一条。
+> 口径：0.2.x 每个版本号一条（取该线最新构建）；0.3.0 起每个 rc / alpha 构建单独一条并保留证据。出现 0.3.1 这类新版本号后，旧 0.3.0 行的标题才归一为 0.3.0，rc 明细仍在。
 
 <details>
 <summary>逐版本实测明细（点开查看）</summary>
@@ -258,7 +260,7 @@ const enBlock = `${BEGIN}
 
 ${enRange}
 
-> Scope: \`-rc\` / \`-alpha\` builds of one version number count as one entry (newest build of the line); from 0.3.x every new version number adds an entry.
+> Scope: one entry per 0.2.x version number (newest build of the line); from 0.3.0 every rc / alpha build is its own entry with its own evidence. After a newer version number such as 0.3.1 exists, earlier 0.3.0 rows normalize their title to 0.3.0 while all rc detail remains.
 
 <details>
 <summary>Per-version verification details (expand)</summary>
@@ -283,12 +285,12 @@ const doc = `# 支持的 DSH 版本（发布测试矩阵）
 - 最近一次 AI 判定：${verdictText}
 - 声明范围：${lowest} 起至 ${highest}（${versionLines.join(' / ')}，含预发布）
 
-## 版本口径（2026-12 起）
+## 版本口径（2026-12 起，2026-12-16 修订 0.3.x）
 
-- **一个版本号一行**：\`major.minor.patch\` 才是身份，\`-rc.N\` / \`-alpha.N\` 只是构建。同一版本号的不同预发布合并为一行，测该线最新构建（\`0.2.2-rc.1\` 与 \`0.2.2-rc.2\` 算同一个版本）。
-- **旧版本线（< 0.3.0）**：只按已发布的 \`0.2.x\` 版本号覆盖（当前 \`0.2.1\` / \`0.2.2\` / \`0.2.3\`），不再为同一个版本号的每个 rc 单独开 target。
-- **新版本线（>= 0.3.0）**：\`npm view @deepseek-ai/dsh versions\` 里出现的**每个版本号**都覆盖，再加 dist-tag \`latest\`；**不过滤 alpha/rc**——发布一个新的 alpha 或 rc 版本号，就增加一行。同一版本号的多个预发布仍然合并。
-- 表里的 \`实测构建\` 是该行的证据钉版：该线出了更新的构建时，改 \`matrix.json\` 的 \`version\` 并重跑；没重跑就仍显示旧构建的验证结果。
+- **旧版本线（< 0.3.0）**：\`major.minor.patch\` 为单位，每个版本号只留一条，取该线最新构建（\`0.2.2-rc.1\` 与 \`0.2.2-rc.2\` 算同一个版本）。
+- **新版本线（>= 0.3.0）**：\`npm view @deepseek-ai/dsh versions\` 里出现的**每个构建**都覆盖，再加 dist-tag \`latest\`；**不过滤 alpha/rc**。同一版本号的 \`0.3.0-rc.1\`、\`0.3.0-rc.2\` 各自一条、各自保留实测，不能用新 rc 覆盖旧 rc。
+- **标题归一**：新的版本号出现前（例如 \`0.3.1\` 还没出现），0.3.x 行的「DSH 版本」列保留完整构建名；等新版本号出现后，旧 \`0.3.0\` 行的标题才归一为 \`0.3.0\`，但每个 rc 的行、\`实测构建\` 与验证证据都继续保留。
+- 表里的 \`实测构建\` 是该行的证据钉版：标题归一不改变已经测过的构建。
 
 ## 声明支持（blocking：任一失败即禁止发版）
 
@@ -296,7 +298,7 @@ const doc = `# 支持的 DSH 版本（发布测试矩阵）
 | --- | --- | --- | --- | --- | --- | --- |
 ${declared.map((t) => {
   const e = evidenceFor(t.version)
-  return `| \`${lineOf(t)}\` | \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
+  return `| \`${titleOf(t)}\` | \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
 }).join('\n')}
 
 ## 观察项（advisory：只报告，不阻塞）
@@ -305,7 +307,7 @@ ${declared.map((t) => {
 | --- | --- | --- | --- | --- | --- | --- |
 ${advisory.length ? advisory.map((t) => {
   const e = evidenceFor(t.version)
-  return `| \`${lineOf(t)}\` | \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
+  return `| \`${titleOf(t)}\` | \`${t.version}\` | ${t.era} | ${t.ui} | ${t.why} | ${fmtWhen(e)}${fmtProvision(e, true)} | ${e ? (STATUS_ZH[e.status] ?? e.status) : '—'} |`
 }).join('\n') : '| — | — | — | — | 当前没有观察项：所有覆盖的版本号都是 declared | — | — |'}
 
 ## 这些版本是怎么验证的
@@ -330,11 +332,11 @@ ${advisory.length ? advisory.map((t) => {
 
 ## 如何增删一个版本
 
-1. 按「版本口径」改 \`release-test/matrix.json\` 的 \`targets\`（\`line\` / \`version\` / \`tier\` / \`era\` / \`ui\` / \`why\` / \`expect\`）：一个版本号一行，\`version\` 取该线最新构建；\`ui\` 必须与最低支持版本门一致（>=0.2.1 为 modern，含预发布；低于 0.2.1 的 target 不允许出现在矩阵里）；
+1. 按「版本口径」改 \`release-test/matrix.json\` 的 \`targets\`（\`line\` / \`version\` / \`tier\` / \`era\` / \`ui\` / \`why\` / \`expect\`）：旧线每个版本号只留最新构建；>=0.3.0 的每个构建各列一条、不得互相覆盖；\`ui\` 必须与最低支持版本门一致（>=0.2.1 为 modern，含预发布；低于 0.2.1 的 target 不允许出现在矩阵里）；
 2. \`node release-test/run.mjs selftest\` 校验矩阵结构与 semver 规则；
 3. \`node release-test/support-matrix.mjs --write\` 同步本文件、\`release-test/mise.toml\` 与两个 README 的版本段；
 4. \`mise -C release-test install\`（或直接跑测试让它回退 npm）→ \`node release-test/run.mjs\` 全矩阵 → AI 判定；
-5. \`package.json\` **不声明 DSH 版本范围**（只有 \`@deepseek-ai/cordis\` / \`@deepseek-ai/schemastery\` 两个库 peer）：范围无法同时表达「最低 0.2.1」与「未来的任意预发布」，写了反而会在新 DSH 发布当天把用户挡在门外。兼容性由**运行时特性探测**（桥接）+ 卡片里的过旧升级提示保证；\`dsh.compatibility.dshReleases\` 手工维护，须与矩阵 declared 一致，改完跑 \`node release-test/run.mjs matrix\` 确认「声明偏差」清零。
+5. \`package.json\` **不声明 DSH 版本范围**（只有 \`@deepseek-ai/cordis\` / \`@deepseek-ai/schemastery\` 两个库 peer）：范围无法同时表达「最低 0.2.1」与「未来的任意预发布」，写了反而会在新 DSH 发布当天把用户挡在门外。兼容性由**运行时特性探测**（桥接）+ \`engines.dsh\` 安装期门槛保证；\`dsh.compatibility.dshReleases\` 手工维护，须与矩阵 declared 一致，改完跑 \`node release-test/run.mjs matrix\` 确认「声明偏差」清零。
 
 ## 已知声明偏差
 

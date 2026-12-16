@@ -1,13 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T06:34:35.706Z",
+  "generatedAt": "2026-12-16T10:44:07.563Z",
   "pluginVersion": "6.3.0-dev.1",
-  "matrixHash": "bf5e5e5e2becaf8cde5650ae57b3e0cb6217bb340db6a6b60e82f91bf8a4c08a",
-  "fullRun": {
-    "runId": "20261216-143320-bf5e5e",
-    "generatedAt": "2026-12-16T06:33:55.184Z",
-    "status": "green"
-  },
+  "matrixHash": "d29ef61593f5d4eede6564086706d79c984038e18d15786289c10db68ea018ec",
+  "fullRun": null,
   "verdict": {
     "state": "complete",
     "overall": "pass",
@@ -58,6 +54,23 @@
       "readyMs": 5519,
       "pluginVersion": "6.3.0-dev.1",
       "commit": "55f0d952",
+      "counts": {
+        "pass": 21,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "info": 2
+      }
+    },
+    "0.3.0-rc.1": {
+      "runId": "20261214-113753-1bf211",
+      "generatedAt": "2026-12-14T03:38:22.255Z",
+      "status": "pass",
+      "provisionMode": "cli",
+      "cliSource": "mise",
+      "readyMs": 4878,
+      "pluginVersion": "6.2.0",
+      "commit": "d1e23061",
       "counts": {
         "pass": 21,
         "fail": 0,
