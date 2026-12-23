@@ -27,17 +27,25 @@ test('0.3.0 keeps rc.1 and rc.2 as separate declared builds', () => {
 test('0.3.x title keeps the exact build until a newer version line exists', () => {
   const rc1 = build('0.3.0-rc.1', '0.3.0')
   const rc2 = build('0.3.0-rc.2', '0.3.0')
-  assert.equal(versionTitle(rc1, declared), '0.3.0-rc.1')
-  assert.equal(versionTitle(rc2, declared), '0.3.0-rc.2')
+  const only030 = declared.filter((t) => t.line === '0.3.0')
+  assert.equal(versionTitle(rc1, only030), '0.3.0-rc.1')
+  assert.equal(versionTitle(rc2, only030), '0.3.0-rc.2')
 
   const next = build('0.3.1-rc.1', '0.3.1')
-  const withNext = [...declared, next]
+  const withNext = [...only030, next]
   assert.equal(versionTitle(rc1, withNext), '0.3.0')
   assert.equal(versionTitle(rc2, withNext), '0.3.0')
   assert.equal(versionTitle(next, withNext), '0.3.1-rc.1')
   // The title changed; the exact tested build did not.
   assert.equal(rc1.version, '0.3.0-rc.1')
   assert.equal(rc2.version, '0.3.0-rc.2')
+
+  // The real matrix already contains a newer line (0.4.0), so the 0.3.0
+  // rows render under their normalized title while their tested builds stay
+  // exact in the "tested build" column.
+  assert.ok(declared.some((t) => t.line === '0.4.0'))
+  assert.equal(versionTitle(rc1, declared), '0.3.0')
+  assert.equal(versionTitle(rc2, declared), '0.3.0')
 })
 
 test('legacy 0.2.x still allows only one target per version number', () => {

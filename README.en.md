@@ -85,7 +85,7 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 <!-- release-test:versions:begin -->
 ## Supported version range
 
-**From DSH 0.2.1 (lines 0.2.1 / 0.2.2 / 0.2.3 / 0.3.0, prereleases included)** — 8 builds covered, verified (last verified 2026-12-23).
+**From DSH 0.2.1 (lines 0.2.1 / 0.2.2 / 0.2.3 / 0.3.0 / 0.4.0, prereleases included)** — 10 builds covered, not all verified yet (last verified 2026-12-23).
 
 > Scope: one entry per 0.2.x version number (newest build of the line); from 0.3.0 every rc / alpha build is its own entry with its own evidence. After a newer version number such as 0.3.1 exists, earlier 0.3.0 rows normalize their title to 0.3.0 while all rc detail remains.
 
@@ -97,11 +97,13 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 | `0.2.1` | `0.2.1-rc.5` | modern | 3.1s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
 | `0.2.2` | `0.2.2-rc.5` | modern | 24.2s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
 | `0.2.3` | `0.2.3-alpha.4` | modern | 20.3s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
-| `0.3.0-rc.1` | `0.3.0-rc.1` | modern | 21.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
-| `0.3.0-rc.2` | `0.3.0-rc.2` | modern | 16.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
-| `0.3.0-rc.3` | `0.3.0-rc.3` | modern | 18.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
-| `0.3.0-rc.4` | `0.3.0-rc.4` | modern | 5.1s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
-| `0.3.0-rc.5` | `0.3.0-rc.5` | modern | 5.3s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0` | `0.3.0-alpha.1` | modern | — | — | — | 未验证 |
+| `0.3.0` | `0.3.0-rc.1` | modern | 21.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0` | `0.3.0-rc.2` | modern | 16.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0` | `0.3.0-rc.3` | modern | 18.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0` | `0.3.0-rc.4` | modern | 5.1s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0` | `0.3.0-rc.5` | modern | 5.3s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.4.0-alpha.1` | `0.4.0-alpha.1` | modern | — | — | — | 未验证 |
 
 </details>
 

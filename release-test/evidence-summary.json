@@ -1,13 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T14:28:47.964Z",
+  "generatedAt": "2026-12-23T16:06:49.535Z",
   "pluginVersion": "6.3.0-dev.1",
-  "matrixHash": "930388e76c6fed8635367b7bd9fe609c9e3b9d42f5f912b7fe01d93d45df0014",
-  "fullRun": {
-    "runId": "20261223-222506-930388",
-    "generatedAt": "2026-12-23T14:27:34.478Z",
-    "status": "green"
-  },
+  "matrixHash": "d1067f16ef3836c65f42fd7af0cf57bc8a14880f6373a4c73b12024d231c0353",
+  "fullRun": null,
   "verdict": {
     "state": "complete",
     "overall": "pass",
