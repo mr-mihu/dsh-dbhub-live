@@ -94,14 +94,14 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 
 | DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0.2.1` | `0.2.1-rc.5` | modern | 5.1s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
-| `0.2.2` | `0.2.2-rc.5` | modern | 5.9s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
-| `0.2.3` | `0.2.3-alpha.4` | modern | 6.5s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
-| `0.3.0-rc.1` | `0.3.0-rc.1` | modern | 6.4s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
-| `0.3.0-rc.2` | `0.3.0-rc.2` | modern | 2.9s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
-| `0.3.0-rc.3` | `0.3.0-rc.3` | modern | 3.1s | 21 | ✅ pass | 2026-12-16 · 7497b9d6 |
-| `0.3.0-rc.4` | `0.3.0-rc.4` | modern | 16.8s | 20 | ⚠️ pass with notes · manual | 2026-12-23 · d04a69af |
-| `0.3.0-rc.5` | `0.3.0-rc.5` | modern | 18.4s | 20 | ⚠️ pass with notes · manual | 2026-12-23 · d04a69af |
+| `0.2.1` | `0.2.1-rc.5` | modern | 3.1s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.2.2` | `0.2.2-rc.5` | modern | 24.2s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.2.3` | `0.2.3-alpha.4` | modern | 20.3s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0-rc.1` | `0.3.0-rc.1` | modern | 21.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0-rc.2` | `0.3.0-rc.2` | modern | 16.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0-rc.3` | `0.3.0-rc.3` | modern | 18.4s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0-rc.4` | `0.3.0-rc.4` | modern | 5.1s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
+| `0.3.0-rc.5` | `0.3.0-rc.5` | modern | 5.3s | 21 | ✅ pass | 2026-12-23 · a6fe27ac |
 
 </details>
 
