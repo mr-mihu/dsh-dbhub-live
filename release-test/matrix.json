@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-23",
   "notes": [
     "Single source of truth for which DSH versions this plugin declares support for.",
     "tier=declared is blocking: a release may not ship while any declared target fails.",
@@ -77,7 +77,25 @@
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.3.0 线（新版本线，npm dist-tag latest / next 指向它）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.3 的独立实测",
+      "why": "0.3.0 线（新版本线）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.3 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.4",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线，npm dist-tag latest 指向它）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.4 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.5",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线，npm dist-tag next 指向它）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.5 的独立实测",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     }
   ]

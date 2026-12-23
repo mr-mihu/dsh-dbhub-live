@@ -1,18 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T12:20:14.538Z",
+  "generatedAt": "2026-12-23T14:22:46.497Z",
   "pluginVersion": "6.3.0-dev.1",
-  "matrixHash": "dd93d828a6410c23e64037558a3cc5d5cbabd8db64d4cdfbafd95ea036755e96",
-  "fullRun": {
-    "runId": "20261216-201904-dd93d8",
-    "generatedAt": "2026-12-16T12:19:53.382Z",
-    "status": "green"
-  },
+  "matrixHash": "930388e76c6fed8635367b7bd9fe609c9e3b9d42f5f912b7fe01d93d45df0014",
+  "fullRun": null,
   "verdict": {
-    "state": "complete",
-    "overall": "pass",
-    "reviewer": "dsh-dbhub-live maintainer (agent)",
-    "reviewedAt": "2026-12-16T12:20:13.583Z"
+    "state": "none"
   },
   "targets": {
     "0.2.1-rc.5": {
@@ -115,6 +108,40 @@
         "warn": 0,
         "skip": 0,
         "info": 2
+      }
+    },
+    "0.3.0-rc.4": {
+      "runId": "20261223-220755-930388",
+      "generatedAt": "2026-12-23T14:14:37.905Z",
+      "status": "warn",
+      "provisionMode": "manual",
+      "cliSource": "mise",
+      "readyMs": 16751,
+      "pluginVersion": "6.3.0-dev.1",
+      "commit": "d04a69af",
+      "counts": {
+        "pass": 20,
+        "fail": 0,
+        "warn": 2,
+        "skip": 0,
+        "info": 1
+      }
+    },
+    "0.3.0-rc.5": {
+      "runId": "20261223-220755-930388",
+      "generatedAt": "2026-12-23T14:14:37.905Z",
+      "status": "warn",
+      "provisionMode": "manual",
+      "cliSource": "mise",
+      "readyMs": 18366,
+      "pluginVersion": "6.3.0-dev.1",
+      "commit": "d04a69af",
+      "counts": {
+        "pass": 20,
+        "fail": 0,
+        "warn": 2,
+        "skip": 0,
+        "info": 1
       }
     }
   }
