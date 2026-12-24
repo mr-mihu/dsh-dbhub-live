@@ -32,7 +32,7 @@ npm run release:preflight     # 闸门：报告新鲜 + tree 一致 + 矩阵未�
 上面的 `declared` 矩阵测的是**全新安装**（干净 home）：它能证明「新包装上去能跑」，证明不了「用过旧版、有数据的机器升上来会不会坏」。商店里真实用户的机器都是后者，所以另有一个档位**模拟升级**：
 
 ```powershell
-# 全部声明版本，基线默认 5.2.0（缺了就从 npm 拉一次并缓存）
+# 全部声明版本，基线默认 6.2.0（上一正式版；缺了就从 npm 拉一次并缓存）
 node release-test/run.mjs --tier upgrade
 
 # 上一版 → 这一版（上一版还没发也行：用 --baseline-tarball <file>）
@@ -44,16 +44,16 @@ node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
 
 每个目标跑两段：
 
-1. **装旧版**（`--baseline <version>`，默认 `5.2.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改两项设置（`updateIntervalDays` / `showSidebarEntry`；`updateIntervalDays` 是旧版字段，6.2 起已从当前插件移除，仅用于验证升级迁移）。
+1. **装旧版**（`--baseline <version>`，默认 `6.2.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改 `showSidebarEntry` 偏好。（`updateIntervalDays` 是旧版字段，6.2 起已从当前插件移除，不再作为升级必须保留的偏好。）
 2. **就地升级**到被测产物（同一条 `dsh plugin add` 路径，同一 home），再 boot 一次，然后跑**既有全套探针**（界面/通道是否还正常）+ 升级专属断言。
 
 升级专属断言（都在 `report.json` 的 `targets[].upgrade` 里）：
 
 | 检查 | 断言 | 失败意味着 |
 | --- | --- | --- |
-| `upgrade.baseline-install` / `upgrade.baseline-seed` | 旧版真的装上了、真的写下了两条连接和两项设置 | 前半段没成立，后面的结论一律不算 |
+| `upgrade.baseline-install` / `upgrade.baseline-seed` | 旧版真的装上了、真的写下了两条连接和一项偏好 | 前半段没成立，后面的结论一律不算 |
 | `upgrade.connections` | 两条连接都还在，`ro` / 隧道描述、`conn` 元数据、工作区路径逐项不变 | 升级把连接丢了或改坏了 |
-| `upgrade.prefs` | 三项设置值不变（`announceAccessPolicy` 也必须保持默认 true） | 设置被重置 |
+| `upgrade.prefs` | 种子写的偏好不变（`showSidebarEntry`；`announceAccessPolicy` 也必须保持默认 true） | 设置被重置 |
 | `upgrade.bundle-version` | `node_modules/<包>/package.json` 的版本 == 新产物 | **"升级了但界面还是上一版"**（pnpm 没换包） |
 | `upgrade.store-migrated` | **有界等待**「连接文件里已无内联口令、且该行有引用」（最多 15s，每 500ms 读一次 store），等到才判 pass | 口令没迁移，或引用悬空（口令丢失） |
 | `upgrade.secret-resolve` | 在同一个等待窗口结束后再探（否则会读到迁移中间态）：报的是**连不上库**（正常，种子指向关闭端口），不是「口令已不在凭据库」 | 迁移后连接不可用 |

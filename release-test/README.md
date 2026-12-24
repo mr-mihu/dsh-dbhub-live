@@ -68,7 +68,7 @@ node release-test/run.mjs --tarball ..\dsh-dbhub-live-5.1.0.tgz   # 测一个已
 `declared` 档测的是**全新安装**（干净 home）。真实用户的机器是「装过旧版、有数据」，升级到新版会不会丢东西、会不会还在跑旧包，只有**真升级一次**才知道：
 
 ```powershell
-node release-test/run.mjs --tier upgrade                        # 全部声明版本，基线默认 5.2.0
+node release-test/run.mjs --tier upgrade                        # 全部声明版本，基线默认 6.2.0（上一正式版）
 node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
   --tarball .qa/dsh-dbhub-live-6.0.0-rc.6.tgz --baseline 6.0.0-rc.5
 ```
@@ -77,7 +77,7 @@ node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
 
 | 步骤 | 细节 | 产物 |
 | --- | --- | --- |
-| 1. 装旧版 | 干净 home → `dsh plugin add <baseline>` → boot，**用旧版自己的 `POST /op` 造数据**：`prod`（只读）+ `tunnel`（SSH 口令），DSN 里都带明文口令；再改 `updateIntervalDays` / `showSidebarEntry` | `baseline-install.log`、`baseline-boot.log`、`baseline-data.json` |
+| 1. 装旧版 | 干净 home → `dsh plugin add <baseline>` → boot，**用旧版自己的 `POST /op` 造数据**：`prod`（只读）+ `tunnel`（SSH 口令），DSN 里都带明文口令；再改 `showSidebarEntry` | `baseline-install.log`、`baseline-boot.log`、`baseline-data.json` |
 | 2. 就地升级 | 同一个 home 上再 `dsh plugin add <新 tarball>`，重新 boot（不重建 profile，这才是用户路径） | `upgrade-install.log`、`boot.log` |
 | 3. 两套断言 | 既有全套探针 + 升级专属：连接/设置/凭据引用/`node_modules` 版本/boot 日志 | `probe-summary.json`（含 `upgrade.*`） |
 

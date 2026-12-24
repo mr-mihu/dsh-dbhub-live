@@ -359,7 +359,7 @@ async function runUpgradeOne({ target, artifact, baseline, runDir, provision, sk
     const seededOk = seeded.rows.length === 2 && seeded.rows.every((row) => row.ro === true || row.ssh)
     checks.push(
       seededOk
-        ? { id: 'upgrade.baseline-seed', status: 'pass', detail: `seeded ${seeded.rows.length} connections (${seeded.rows.map((row) => `${row.env}${row.ro ? ' ro' : ''}${row.ssh ? ' ssh' : ''}`).join(', ')}) + 2 preferences${baselineStoreShape.readable ? `; the baseline store held inline plaintext: ${Object.values(baselineStoreShape.rows).filter((row) => row.dsnHasInlinePassword).length} DSN` : '; the baseline store was not readable'}` }
+        ? { id: 'upgrade.baseline-seed', status: 'pass', detail: `seeded ${seeded.rows.length} connections (${seeded.rows.map((row) => `${row.env}${row.ro ? ' ro' : ''}${row.ssh ? ' ssh' : ''}`).join(', ')}) + ${Object.entries(seeded.prefs).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(', ')}${baselineStoreShape.readable ? `; the baseline store held inline plaintext: ${Object.values(baselineStoreShape.rows).filter((row) => row.dsnHasInlinePassword).length} DSN` : '; the baseline store was not readable'}` }
         : { id: 'upgrade.baseline-seed', status: 'fail', detail: `the baseline accepted only ${seeded.rows.length} of the 2 seeded connections, or lost the read-only / tunnel flag — there is no old data to migrate` },
     )
     ok(`${seeded.rows.length} seeded connection(s): ${seeded.rows.map((row) => row.env).join(', ')}`)
@@ -779,11 +779,11 @@ function upgradeSelfTest() {
   // written-down credential (it is a shape, not a value — the real refs are random).
   const ref = ['DSH', 'DBHUB', 'DSN', 'selftest'].join('_')
   const row = (env, extra = {}) => ({ env, path: '/ws', conn: '127.0.0.1:1/app', ro: false, ssh: null, alias: env, srcId: 'x', passwordUnsplit: false, ...extra })
-  const seeded = { rows: [row('prod', { ro: true })], prefs: { updateIntervalDays: 3, showSidebarEntry: false } }
+  const seeded = { rows: [row('prod', { ro: true })], prefs: { showSidebarEntry: false } }
   const good = {
     seeded,
     rows: [row('prod', { ro: true })],
-    prefs: { updateIntervalDays: 3, showSidebarEntry: false, announceAccessPolicy: true },
+    prefs: { showSidebarEntry: false, announceAccessPolicy: true },
     installedVersion: '6.0.0-rc.5',
     expectedVersion: '6.0.0-rc.5',
     storeShape: { prod: { present: true, dsnHasInlinePassword: false, dsnPasswordRef: ref, sshPasswordRef: '', sshInlinePassword: false } },
@@ -797,7 +797,7 @@ function upgradeSelfTest() {
     ['a stale bundle (the "UI one release behind" bug)', { installedVersion: '5.2.0' }],
     ['a dropped connection', { rows: [] }],
     ['a lost read-only flag', { rows: [row('prod', { ro: false })] }],
-    ['a changed preference', { prefs: { updateIntervalDays: 7, showSidebarEntry: false, announceAccessPolicy: true } }],
+    ['a changed preference', { prefs: { showSidebarEntry: true, announceAccessPolicy: true } }],
     ['a password left inline', { storeShape: { prod: { present: true, dsnHasInlinePassword: true, dsnPasswordRef: '', sshPasswordRef: '', sshInlinePassword: false } } }],
     ['a password dropped with no reference', { storeShape: { prod: { present: true, dsnHasInlinePassword: false, dsnPasswordRef: '', sshPasswordRef: '', sshInlinePassword: false } } }],
     ['a reference with no credential behind it', { credentialText: 'version: 1\nrecords:\n' }],
