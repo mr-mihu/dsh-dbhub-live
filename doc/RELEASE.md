@@ -11,7 +11,7 @@
 mise -C release-test install  # 一次性预装矩阵里的全部 DSH 版本（不激活；没 mise 可跳过，测试会自动回退 npm）
 npm run test:release          # declared 矩阵：钉版 CLI + 隔离 DSH_HOME + 真实 dsh web + HTTP/日志探针
 npm run test:release:all      # 连 advisory 观察项一起跑
-node release-test/run.mjs --only 0.2.1-rc.2   # 只跑一个版本（调试用，不能当发版依据）
+node release-test/run.mjs --only 0.3.0-rc.2   # 只跑一个版本（调试用，不能当发版依据）
 npm run support:matrix        # 重新生成 doc/SUPPORT-MATRIX.md（矩阵或证据变了就重生成；会先刷新证据摘要）
 npm run support:check         # 校验结构：生成物 vs 已提交的 matrix.json + evidence-summary.json（CI 用）
 npm run support:evidence      # 校验证据摘要是否落后于本机 .release-test/reports（没有报告就跳过）
@@ -32,7 +32,7 @@ npm run release:preflight     # 闸门：报告新鲜 + tree 一致 + 矩阵未�
 上面的 `declared` 矩阵测的是**全新安装**（干净 home）：它能证明「新包装上去能跑」，证明不了「用过旧版、有数据的机器升上来会不会坏」。商店里真实用户的机器都是后者，所以另有一个档位**模拟升级**：
 
 ```powershell
-# 全部声明版本，基线默认 5.2.0（缺了就从 npm 拉一次并缓存）
+# 全部声明版本，基线默认 6.2.0（上一正式版；缺了就从 npm 拉一次并缓存）
 node release-test/run.mjs --tier upgrade
 
 # 上一版 → 这一版（上一版还没发也行：用 --baseline-tarball <file>）
@@ -44,16 +44,16 @@ node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
 
 每个目标跑两段：
 
-1. **装旧版**（`--baseline <version>`，默认 `5.2.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改两项设置（`updateIntervalDays` / `showSidebarEntry`）。
+1. **装旧版**（`--baseline <version>`，默认 `6.2.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改 `showSidebarEntry` 偏好。（`updateIntervalDays` 是旧版字段，6.2 起已从当前插件移除，不再作为升级必须保留的偏好。）
 2. **就地升级**到被测产物（同一条 `dsh plugin add` 路径，同一 home），再 boot 一次，然后跑**既有全套探针**（界面/通道是否还正常）+ 升级专属断言。
 
 升级专属断言（都在 `report.json` 的 `targets[].upgrade` 里）：
 
 | 检查 | 断言 | 失败意味着 |
 | --- | --- | --- |
-| `upgrade.baseline-install` / `upgrade.baseline-seed` | 旧版真的装上了、真的写下了两条连接和两项设置 | 前半段没成立，后面的结论一律不算 |
+| `upgrade.baseline-install` / `upgrade.baseline-seed` | 旧版真的装上了、真的写下了两条连接和一项偏好 | 前半段没成立，后面的结论一律不算 |
 | `upgrade.connections` | 两条连接都还在，`ro` / 隧道描述、`conn` 元数据、工作区路径逐项不变 | 升级把连接丢了或改坏了 |
-| `upgrade.prefs` | 三项设置值不变（`announceAccessPolicy` 也必须保持默认 true） | 设置被重置 |
+| `upgrade.prefs` | 种子写的偏好不变（`showSidebarEntry`；`announceAccessPolicy` 也必须保持默认 true） | 设置被重置 |
 | `upgrade.bundle-version` | `node_modules/<包>/package.json` 的版本 == 新产物 | **"升级了但界面还是上一版"**（pnpm 没换包） |
 | `upgrade.store-migrated` | **有界等待**「连接文件里已无内联口令、且该行有引用」（最多 15s，每 500ms 读一次 store），等到才判 pass | 口令没迁移，或引用悬空（口令丢失） |
 | `upgrade.secret-resolve` | 在同一个等待窗口结束后再探（否则会读到迁移中间态）：报的是**连不上库**（正常，种子指向关闭端口），不是「口令已不在凭据库」 | 迁移后连接不可用 |
@@ -155,11 +155,11 @@ gh release create vX.Y.Z --latest --title "vX.Y.Z" --notes-file <notes> .qa/dsh-
 
 **给代理的默认行为**：本仓库里代理只往 `dev` 提交/推送；`main` 只通过 PR 合入。需要动 `main` 或发 npm 时先停下来向用户确认。
 
-## 预览版先发、后跑矩阵（`-rc` 专用）
+## 预发布版先发、后跑矩阵（`-dev` / `-rc` 专用）
 
 测试版（`6.0.0-rc.1` 这类）**允许在矩阵跑之前发布**，发到 `dev` tag，绝不覆盖 `latest`：
 
-1. 本地四门禁 + `test:unit` + 在**最新预发布 harness**（当前 `0.2.2-rc.x`）上跑一次真实浏览器回归；
+1. 本地四门禁 + `test:unit` + 在**最新预发布 harness**（当前 `0.3.0-rc.2`）上跑一次真实浏览器回归；
 2. `npm pack` 产物交给用户 `npm publish … --tag dev`（在目录里发时 `prepublishOnly` 会跑，证据类问题在预览版上只作警告）；成功后取回 registry 那一份，用 `gh release create --prerelease` 附上——**顺序仍是先 npm 后 GitHub**；
 3. **发完立刻**用 **registry 上的包**装到各声明版本上跑 `npm run test:release`，产出证据；
 4. 证据齐了再考虑 `x.y.z` 正式版（此时 `release:preflight` 对证据是硬阻断）。

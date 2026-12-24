@@ -23,8 +23,8 @@ node release-test/run.mjs --tier upgrade   # ⑤ 跨版本升级档（正式版�
 单个版本调试（**不能**作为发版依据）：
 
 ```powershell
-node release-test/run.mjs --only 0.2.1-rc.2
-node release-test/run.mjs --only 0.1.6-alpha.2,0.2.1-rc.2 --keep
+node release-test/run.mjs --only 0.3.0-rc.2
+node release-test/run.mjs --only 0.2.3-alpha.4,0.3.0-rc.2 --keep
 node release-test/run.mjs --tarball ..\dsh-dbhub-live-5.1.0.tgz   # 测一个已发布的产物
 ```
 
@@ -68,7 +68,7 @@ node release-test/run.mjs --tarball ..\dsh-dbhub-live-5.1.0.tgz   # 测一个已
 `declared` 档测的是**全新安装**（干净 home）。真实用户的机器是「装过旧版、有数据」，升级到新版会不会丢东西、会不会还在跑旧包，只有**真升级一次**才知道：
 
 ```powershell
-node release-test/run.mjs --tier upgrade                        # 全部声明版本，基线默认 5.2.0
+node release-test/run.mjs --tier upgrade                        # 全部声明版本，基线默认 6.2.0（上一正式版）
 node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
   --tarball .qa/dsh-dbhub-live-6.0.0-rc.6.tgz --baseline 6.0.0-rc.5
 ```
@@ -77,7 +77,7 @@ node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
 
 | 步骤 | 细节 | 产物 |
 | --- | --- | --- |
-| 1. 装旧版 | 干净 home → `dsh plugin add <baseline>` → boot，**用旧版自己的 `POST /op` 造数据**：`prod`（只读）+ `tunnel`（SSH 口令），DSN 里都带明文口令；再改 `updateIntervalDays` / `showSidebarEntry` | `baseline-install.log`、`baseline-boot.log`、`baseline-data.json` |
+| 1. 装旧版 | 干净 home → `dsh plugin add <baseline>` → boot，**用旧版自己的 `POST /op` 造数据**：`prod`（只读）+ `tunnel`（SSH 口令），DSN 里都带明文口令；再改 `showSidebarEntry` | `baseline-install.log`、`baseline-boot.log`、`baseline-data.json` |
 | 2. 就地升级 | 同一个 home 上再 `dsh plugin add <新 tarball>`，重新 boot（不重建 profile，这才是用户路径） | `upgrade-install.log`、`boot.log` |
 | 3. 两套断言 | 既有全套探针 + 升级专属：连接/设置/凭据引用/`node_modules` 版本/boot 日志 | `probe-summary.json`（含 `upgrade.*`） |
 
@@ -193,10 +193,19 @@ release-test/
 
 ## 加一个版本 / 改声明
 
-1. 改 `matrix.json` 的 `targets`：`version`、`tier`（declared/advisory）、`era`（config-form/modern）、`ui`（必须与 `lib/meta.mjs` 的最低支持版本门一致：>=0.2.1 为 modern；低于 0.2.1 的 target 会被校验拒绝）、`why`（依据：README / package.json / dist-tag）、`expect`（bridge/settingsNamespace/configForm 的 required/optional/absent；0.1.x 的 settings 命名空间通道已删除，settingsNamespace 应为 absent）。
+**版本口径（2026-12 起，2026-12-16 修订 0.3.x）**：
+
+- **旧版本线（< 0.3.0）**：`major.minor.patch` 为单位，每个版本号只留一条，取该线最新构建（`0.2.2-rc.1` 与 `0.2.2-rc.2` 算同一个版本）。
+- **新版本线（>= 0.3.0）**：`npm view @deepseek-ai/dsh versions` 里出现的**每个构建**都覆盖，再加 dist-tag `latest`；**不过滤 alpha/rc**。同一个版本号的 `0.3.0-rc.1`、`0.3.0-rc.2` 各自一条、各自保留实测，不能用新 rc 覆盖旧 rc。
+- **标题归一**：新的版本号出现前（例如 `0.3.1` 还没出现），0.3.x 行的「DSH 版本」列保留完整构建名；等新版本号出现后，旧 `0.3.0` 行的标题才归一为 `0.3.0`，但每个 rc 的行、`实测构建` 与验证证据都继续保留（见 `lib/matrix.mjs` 的 `versionTitle`）。
+- 每行 `version` 是**实测的精确构建**，`line` 是它所属的 `major.minor.patch` 版本线；`line` 相同的多个 0.3.x target 合法，0.2.x 重复则会校验报错。
+
+步骤：
+
+1. 改 `matrix.json` 的 `targets`：`line`（版本线）、`version`（旧线取该线最新构建；>=0.3.0 每个构建各列一条）、`tier`（declared/advisory）、`era`（config-form/modern）、`ui`（必须与 `lib/meta.mjs` 的最低支持版本门一致：>=0.2.1 为 modern；低于 0.2.1 的 target 会被校验拒绝）、`why`（依据：README / package.json / dist-tag）、`expect`（bridge/settingsNamespace/configForm 的 required/optional/absent；0.1.x 的 settings 命名空间通道已删除，settingsNamespace 应为 absent）。
 2. `node release-test/run.mjs selftest` —— 结构校验 + semver 规则自检。
 3. `node release-test/run.mjs --only <新版本>` 先单跑，确认期望通道没写错。
 4. `npm run test:release` 全量 + AI 判定。
 5. `npm run support:matrix` 重生成文档并提交。
 
-**注意**：`package.json` 的 `dsh.compatibility.dshReleases` 与 `matrix.json` 必须一致；`run.mjs matrix` 会把不一致列出来，`release:preflight` 会拦住发版。
+**注意**：`package.json` 的 `dsh.compatibility.dshReleases` 与 `matrix.json` 的 declared target 必须一致；`run.mjs matrix` 会把不一致列出来，`release:preflight` 会拦住发版。

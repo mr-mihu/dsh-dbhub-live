@@ -20,6 +20,25 @@ const EXPECTATIONS = new Set(['required', 'optional', 'absent'])
 // 0.1.x and 0.2.0 are not supported at all, so they must not be matrix targets.
 export const isModernUi = (version) => compareVersions(version, '0.2.1-0') >= 0
 
+/**
+ * The version shown in the "DSH 版本" column of the support tables.
+ *
+ * Old lines (< 0.3.0) collapse to their major.minor.patch version number.
+ * On the newest 0.3.x line the exact build stays visible in the title, because
+ * rc.1 and rc.2 are separate claims with separate evidence. Once a newer line
+ * exists (for example 0.3.1), earlier 0.3.0 rows normalize their title to 0.3.0
+ * — but every rc row and its tested-build detail remain. "Normalize the title"
+ * never means "merge away the evidence".
+ */
+export function versionTitle(target, allTargets = []) {
+  const line = target.line ?? String(target.version).split('-')[0]
+  if (compareVersions(line, '0.3.0') < 0) return line
+  const newestLine = [...new Set(allTargets.map((t) => t.line ?? String(t.version).split('-')[0]))]
+    .sort(compareVersions)
+    .at(-1)
+  return newestLine && compareVersions(line, newestLine) < 0 ? line : target.version
+}
+
 export function loadMatrix(file = MATRIX_FILE) {
   const matrix = readJson(file)
   if (matrix.schemaVersion !== 1) throw new Error(`matrix.json: unsupported schemaVersion ${matrix.schemaVersion}`)
@@ -33,12 +52,29 @@ export const matrixHash = (matrix) => sha256Text(JSON.stringify(matrix))
 export function validateMatrix(matrix, pkg = readJson(PACKAGE_FILE)) {
   const problems = []
   const seen = new Set()
+  // Old lines (< 0.3.0) allow one target per VERSION NUMBER: 0.2.2-rc.1 and
+  // 0.2.2-rc.2 are one tested version. New lines (>= 0.3.0) instead keep every
+  // prerelease build as its own target with its own evidence; a later 0.3.1
+  // only normalizes the old rows' title (see versionTitle), never their detail.
+  const lines = new Map()
   for (const [index, target] of matrix.targets.entries()) {
     const at = `targets[${index}]`
     if (!target.version || !parseVersion(target.version)) problems.push(`${at}: missing/invalid version`)
     else {
       if (seen.has(target.version)) problems.push(`${at}: duplicate version ${target.version}`)
       seen.add(target.version)
+      const base = String(target.version).split('-')[0]
+      if (target.line && target.line !== base) {
+        problems.push(`${at}: line "${target.line}" does not match version ${target.version} (expected "${base}")`)
+      }
+      const line = target.line ?? base
+      if (compareVersions(line, '0.3.0') < 0) {
+        if (lines.has(line)) {
+          problems.push(`${at}: old version line ${line} is already covered by ${lines.get(line)} — below 0.3.0 there is one target per version number`)
+        } else {
+          lines.set(line, target.version)
+        }
+      }
     }
     if (!TIERS.has(target.tier)) problems.push(`${at}: tier must be one of ${[...TIERS].join(', ')}`)
     if (!ERAS.has(target.era)) problems.push(`${at}: era must be one of ${[...ERAS].join(', ')}`)

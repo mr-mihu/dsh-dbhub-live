@@ -3,9 +3,9 @@
 > AGENTS.md 只记**结论**；这里记**原因**——每条红线的由来、当时踩到的坑、以及"为什么不能那样改"的判断依据。
 > 改红线或质疑红线前读对应章节。操作步骤见 [DEVELOPMENT.md](DEVELOPMENT.md) / [CLIENT.md](CLIENT.md) / [RELEASE.md](RELEASE.md)。
 
-## 零知识边界
+## 凭据不回显边界
 
-- 模型上下文就是泄露面：任何进 context 的字符串都会被摘要、日志和后续轮次复制。所以规则不是"少给"而是"永不给"——工具参数不接受 DSN（模型传 DSN 等于把密码写进对话），输出一律经 `connLabel` / `scrubSecrets`。
+- 模型上下文就是泄露面：任何进 context 的字符串都会被摘要、日志和后续轮次复制。旧规则是"永不把凭据给模型"；6.3 的**对话优先配置**有意放宽了其中一处：用户已经亲手粘进对话的密码 / 完整连接串，可以由模型原样放进 `dbhub_configure` 的 `password` / `dsn` 参数（这些字节早已在上下文里，再拒绝只会让用户重复填表）。**输出侧的"永不回显"不变**：回执 / 列表 / 错误 / 日志一律经 `connLabel` / `scrubSecrets`，不得把传进来的 password / dsn 再返回给模型；用户没给的凭据仍然只能经界面或授权扫描收集。
 - `connLabel` 的失败分支曾经**回显原串**：`describeConn` 解析不出类型时 `return String(dsn).trim()`。实测 `mysql:/u:<密码>@host:3306/db`（少一个斜杠，userinfo 落进 URL 的 **path**）被拼成 `mysql://localhost/u:<密码>@host:3306/db` 原样进入模型上下文，ADO（`Server=…;Password=…;`）/ Go 风格（`host=… password=…`）整条回显。现在的判据是**结构性的**，不是关键词表：
   1. 只有 `new URL()` 真正解析成功的串才被信任（`parsed` 位）。解析失败 —— `Server=…;pass=…`（`pass` / `PASS` / `authToken` 任何拼法）、Go 驱动 `u:secret@tcp(…)`、`sqlserver://…;pass=…`、裸路径 —— 一律本地化占位。
   2. 解析成功但**没有 authority**（`mysql:/u:…@host`）同样占位；sqlite 是唯一合法的无 host 方言。
@@ -109,7 +109,7 @@
 
 ## dsh-Go 面板为什么只做有界选项
 
-- 手机端能改的设置，必须是「一个值 + 一组互斥选项」的形状。App 的视图协议在 v1 里**没有密码组件、没有文本框**，唯一能表达「点一下改一个值」的是 `options`（单选，值只能是字符串）。所以面板能碰的只有 `defaultMaxRows` / `batchConcurrency` / `updateIntervalDays` / `showSidebarEntry` / `announceAccessPolicy` 五项——它们各自的全部取值都是可枚举的。
+- 手机端能改的设置，必须是「一个值 + 一组互斥选项」的形状。App 的视图协议在 v1 里**没有密码组件、没有文本框**，唯一能表达「点一下改一个值」的是 `options`（单选，值只能是字符串）。所以面板能碰的只有 `defaultMaxRows` / `batchConcurrency` / `showSidebarEntry` / `announceAccessPolicy` 四项——它们各自的全部取值都是可枚举的。
 - **`exportDir` 被排除在外，不是漏了**：它的保存路径会 `mkdirSync` + 写探针文件证明目录可写，把这种「保存即产生副作用」的值搬到一个只能在选项里选的地方，要么得允许手机上填自由文本（v1 没有输入框），要么得跳过探针（等于让用户保存一个连不上的路径）。所以它仍然只出现在网页版，手机上面板里那一行只是**只读展示**（空 = 默认位置）。
 - **连接与密钥同理，而且更硬**：`role('secret')` 在 App 的原生设置表单里是只显示「已设置/未设置」的，视图协议根本没有承载密钥的字段。本插件注册了 `configure({auto:false})`（自己画网页版设置页），App 因此显示「在网页版设置」入口——这条路径才是填 DSN 和口令的地方。**这一条要等 dsh-Go 给出插件可用的密钥写入通道才能改**（见仓库内那份需求文档）。
 - **写路径只有一条**：面板动作 → `deps.setOption` → `commitOptionPatch`，和 `POST /options` 走同一个函数。理由与「写前先问」同源：第二条写路径就是第二个可能跳过验证的地方，而 `exportDir` 的验证是**带副作用**的，漏一次就会静默保存一个坏路径。
@@ -125,7 +125,7 @@
 
 ## 版本门与更新检查
 
-- 最低支持版本是 DSH 0.2.1（`DSH_MIN_SUPPORTED`，含预发布：`0.2.1-rc.2` 算 0.2.1；0.1.x 与 0.2.0 一律不支持）。这不是功能门：桥接、工具、配置页都不看版本，`dshTooOld` 只驱动卡片上的一条中英双语警告 + 一条 `warnOnce` 日志（不含路径），让"版本太旧"变成用户能读懂的句子而不是空白卡片。版本解析不到时不判过旧——不能因为探测不到就冤枉一个未知运行时。
+- 最低支持版本是 DSH 0.2.1：由 `package.json` 的 `engines.dsh: ">=0.2.1-0"` 在安装/激活期强制（尾缀 `-0` 让 `0.2.1-rc.x` 与 `0.2.1` 都算在内；0.1.x / 0.2.0 直接被拒绝）。插件自己不再探测版本、不判过旧，也不再画「版本过旧」卡片；`/state` 里的 `dshVersion` 只用于展示。更新检查失败仍只进页头的提示字段，不影响插件功能。
 - 更新检查**绝不抛错**：它只是页头一行提示，失败必须只体现为 `error` 字段，不得影响插件任何功能。
 
 ## 模块地图
@@ -134,23 +134,23 @@
 lib/
   index.mjs      入口：name/inject/apply、Config(volatile)、发布核心 createHostCore(walk/row-mirror/runOp/view)、
                  connection.fetch HTTP 桥接线、settings 表单策略与选项写回、configOp 命令处理
-  meta.mjs       插件版本(读 package.json)、DSH 运行时版本探测、semver 比较、最低支持版本门(dshTooOld)
+  meta.mjs       插件版本(读 package.json)、DSH 运行时版本探测、semver 比较（版本门槛由 package.json 的 engines.dsh 强制）
   update.mjs     最新版本检查：npm registry 为主 → GitHub Releases 兜底；内存节流、force、绝不抛错
   bridge.mjs     /api/dsh-dbhub-live 四条 exact Fetch 路由的请求/响应编解码（纯函数）
   config.mjs     路径与原子持久化(store/runtime/prefs)、DSN 解析、DSN 口令拆分/拼装(splitDsnPassword/joinDsnPassword)、工作区发现、
-                 环境选项(readOnly/ssh 归一化、默认密钥)、零知识助手(describeConn/connLabel/scrubSecrets)、configure 决策纯函数(decideConfigureStep/argsChangedEndpoint/emptyUserDenied)
+环境选项(readOnly/ssh 归一化、默认密钥)、凭据不回显/清洗助手(describeConn/connLabel/scrubSecrets)、configure 纯函数(parseConnectionInput / buildDsnFromParts / decideConfigureStep / argsChangedEndpoint / emptyUserDenied；decideConfigureStep / argsChangedEndpoint 已不被主流程调用，仅保留导出与旧单测)
   i18n.mjs       宿主侧文案表与插值
   state.mjs      运行时状态机 enabled/phase/toolCount/lastError/mode + 订阅发布
   options.mjs    部署开关：showSidebarEntry / announceAccessPolicy / exportDir / defaultMaxRows / batchConcurrency；层叠 Config > prefs.json > 内置默认；
                  exportDir 保存时走 prepareExportDir 探针校验（不可写 → code:'badExportDir'，零写入）
-  runtime.mjs    dbhub 运行时：可执行文件发现（持久化 → mise → PATH）、固定版本（DBHUB_PINNED_VERSION）的一次性安装、无自动更新
+  runtime.mjs    dbhub 运行时：可执行文件发现（持久化 → mise → PATH）、固定版本（DBHUB_PINNED_VERSION）的一次性安装（可选显式 npmmirror registry）、无自动更新
   capability.mjs 上游能力探测（文件级，不 spawn）：[[tools]] readonly 与 ssh_* 需 1.4.0+
   toml.mjs       一次性 TOML 生成器 buildDbhubToml/writeTempToml/removeTempToml/sweepTempToml（文本绝不含秘密）
   mcp.mjs        MCP JSON-RPC 客户端、工具注册表、来源发现 collectSources/resolveSource、摘要缓存（每行含稳定别名 alias）、测试快路径 resolveTestDsn
   adhoc.mjs      唯一执行引擎：一次性 dbhub 进程（描述符 {dsn,ro,ssh}）、--dsn 或临时 TOML、stderr 清洗、
                  probeConnection、probeSshTunnel、diagnosticTail/DIAG_TAIL_MAX=600/failureLayerOf
   collect.mjs    授权扫描项目配置文件(mise/.env)提取 DSN 候选，含 askUser 桥接；连接别名 assignConnectionAliases（唯一实现点）
-  tools.mjs      4 个工具的定义与注册；configure 探连优先；SQL 写判定 classifySql + 会话权限闸门（sandboxPolicy/approval）；
+tools.mjs      4 个工具的定义与注册；configure 对话优先（missing 清单 / password+dsn 入参 / 授权扫描）；SQL 写判定 classifySql + 会话权限闸门（sandboxPolicy/approval）；
                  结果行数上限 capExecuteSqlText；结果导出 exportReceiptText（摘要回执 + fail-soft）
   export.mjs     查询结果导出：CSV(RFC 4180)/JSON 载荷生成、可配置目录解析(~/ 展开、相对 = $DSH_HOME)与保存探针 prepareExportDir、
                  文件名 ASCII 安全化与长度上限、exports/ 落盘（0o700/0o600、wx 不覆盖）；纯函数 + 可注入 fs 缝

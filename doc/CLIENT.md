@@ -20,11 +20,15 @@
 | `settings.section`（id `dbhub`，order 40） | **主入口，始终注册**。设置面板是核心 shell，任何部署都在，用户也在那里找连接管理 |
 | `sidebar.panellist`（id `dbhub`）+ `main`（key `dbhub`） | 侧边栏快捷入口，**仅 `enabled && showSidebarEntry` 同时成立时显示** |
 | `plugins.row.config`（key `dsh-dbhub-live#dbhub-live`） | 组件同时服务 `props.view === 'summary'`（一行摘要）与 `'page'`（完整表单，自画标题/图标/面包屑）；仅在官方插件页浏览器半区活跃时存在，**不能当唯一入口** |
+| `plugins.bundle.activation`（key `dsh-dbhub-live`） | DSH 0.3.x：用户从插件列表启用本包后的引导卡，提示还差 dbhub 运行时并提供安装按钮；已在装 / 失败重试 / 改用 npmmirror 都读宿主 `dbhubInstall`；运行时已就绪或点「稍后」则 dismiss |
+| `plugins.detail.badge` + `plugins.detail.actions`（自有 id） | DSH 0.3.x：插件详情页标题旁的状态 badge（需要安装 / 正在下载 / 已就绪）与头部安装按钮；仅 `subject.kind === 'bundle' && subject.pkg.name === 'dsh-dbhub-live'` 时渲染，其它 subject 返回 null |
 
 - **「隐藏入口」≠「禁用插件」**：关开关只是不显示侧边栏入口，工具照常可用；禁用则一律不贡献入口。
 - 两种状态下 `settings.section` 与 `plugins.row.config` 都**始终注册**，否则用户再也回不来。
 - 侧边栏由 `syncSidebar()` 挂 `face.subscribe` 按 view 即时 register/dispose；判定 `sidebarWanted()` = `view.enabled === true && view.showSidebarEntry !== false`。**「未知」不注册**：`enabled` 必须是字面 `true`（读不到状态、或读失败时没有入口），因为 `syncSidebar` 只在 publish 时触发，用 `enabled !== false` 会在首帧就把入口挂上去、并且带着一个指向"打不开的页面"的快捷方式。
 - 注册不存在的 slot 会被静默忽略（「配置页消失」就是这么来的），别改回已删除的 slot。
+- 0.3.x 的三个插件页 slot 是**增量入口**，旧版本没有它们时注册回调不触发，设置卡片 / 侧边栏入口照常；它们与设置页的 runtime 安装条共享 `/state` 的 `dbhubRuntime` 与宿主内存里的 `dbhubInstall`（点击安装不等待 npm，靠既有 1.5s 轮询看到进程）。
+- **稀疏连接列表也用满宽度**：单环境平铺的 `.dbh-tiles` 用 `repeat(auto-fit,minmax(280px,1fr))`（宽屏是 320px），不是 `auto-fill`：`auto-fill` 即使只有一两个连接也预留 4 条列轨道，卡片停在最小宽度、连接串前缀被省略号截断而右侧大面积空白。`auto-fit` 折叠空轨道让卡片占满可用宽度；连接多时仍退化为 2/1 列，手机 `1fr` 不受影响。
 
 ## host face：探测与写回（别退回 inject）
 
@@ -129,7 +133,7 @@
 
 ### 顶部与添加
 
-- **顶部**：标题 + 版本 + 升级链接；状态行只留状态与连接数；设置用 DSH 行样式；长说明进折叠区。宿主版本过旧时，标题下方多一条 `.dbh-tooold` 警告卡（中英双语，写明最低版本与当前版本）——页面、连接、工具全部照常，**不是**功能门。
+- **顶部**：标题 + 版本 + 升级链接；状态行只留状态与连接数；设置用 DSH 行样式；长说明进折叠区。最低 DSH 版本由 `engines.dsh` 在安装/激活期强制，页面不再有宿主版本警告或版本分支。
 - **添加连接默认收起**：「＋ 添加连接」（全局；工作区用 `<datalist id="dbh-ws-list">` 给已有工作区）/ 分组头「＋ 环境」（工作区自动带入，少一个字段）。保存仍走原有「试连 → 失败才确认」门禁。
 
 ## 连接列表的搜索 / 排序 / 批量测试
@@ -170,11 +174,11 @@
 
 ## 设置项：改完即生效（没有 保存 按钮）
 
-设置区的四个输入（更新间隔、测试并发数、默认返回行数、导出目录）**没有「保存」按钮**：`onBlur` 与 `Enter` 各提交**该字段**（`commitField(field, raw)`），提交中显示「保存中…」、成功后短暂显示「已保存 ✓」（1.6s 后自行消失，下一次编辑也会清掉）。这是被用户逼出来的设计——改完以为已生效、找保存按钮找到放弃。
+设置区的三个输入（测试并发数、默认返回行数、导出目录）**没有「保存」按钮**：`onBlur` 与 `Enter` 各提交**该字段**（`commitField(field, raw)`），提交中显示「保存中…」、成功后短暂显示「已保存 ✓」（1.6s 后自行消失，下一次编辑也会清掉）。这是被用户逼出来的设计——改完以为已生效、找保存按钮找到放弃。
 
 - **一次只写一个键**：`payload[field] = value` 走既有 `props.saveConfig`（`POST /options`）。旧的整表提交会把其它字段一并重发，反而可能把别处刚改的值写回去。
 - **值没变就不写**：`commitField` 在本地校验之后、清闪光之前过一道纯函数 `sameSettingValue(parsed, host, numeric)`，相等直接 `return`——**零请求、零「保存中…」、零「已保存 ✓」**。比较对象是宿主值经 `draftFromValue(value)` 规范化后的那个（不是 draft），所以老宿主省略的字段按文档默认值比。数值字段按 `Number` 后的字符串比（`07`≡`7`、`6.0`≡`6`、`""`≡`null`）；`exportDir` **两侧都 trim 再比**（`" <dir> "`≡`"<dir>"`）——路径首尾空格在输入框里看不见、在 Windows 上非法、`prepareExportDir` 也会拒，让用户对着一个看不出的空格找错没有意义；提交的也是 trim 后的值。防的是用户点旁边的 `?` /「默认」时，光标离焦触发一次「保存中…」，看起来像自己误点了别的按钮（`[48]` 钉住：未改 → 0 请求、点 `?` 后失焦 → 0 请求、`02` 与 `2` → 0 请求、真改 → 恰好 1 次）。
-- **本地预校验只在浏览器能做的地方做**：间隔 0–365、并发 1–8、行数 ≥0，非法则**零请求** + 就地 `.dbh-invalid`（`cfg.badInterval` / `cfg.badConcurrency` / `cfg.badRows`）。**`exportDir` 不预判**——目录可写与否只有宿主能证明（`prepareExportDir` 的探针），所以它直接发，拒绝原因由宿主回。
+- **本地预校验只在浏览器能做的地方做**：并发 1–8、行数 ≥0，非法则**零请求** + 就地 `.dbh-invalid`（`cfg.badConcurrency` / `cfg.badRows`）。**`exportDir` 不预判**——目录可写与否只有宿主能证明（`prepareExportDir` 的探针），所以它直接发，拒绝原因由宿主回。
 - **失败即回退**：写失败走统一的 `onWriteFail`（draft 回到宿主值、`saved` 取消、清掉任何旧的「已保存 ✓」、`.dbh-writefail[role=alert]` 显示原因）。旧的勾不能与新错误并存，这条由 `[44]` 钉住。
 - **导出目录**一行另有两个按钮：`?`（`title` 悬停 + 点击就地展开同一段说明，`cfg.exportDirHint`）与「默认」（把输入框写成空串并立即提交 = 默认位置）。
 - **「选择」按钮只在平台真的提供目录选择时出现**：宿主服务 `remote.directoryPicker` 经 `ctx.inject(["remote.directoryPicker"], …)`（**可选、等待形式，绝不进导出的 `inject`**，否则缺服务会让整个浏览器半区永久 pending）注册进模块级 `pickerRegistry`；存在时按钮渲染，点击 `pick()` → `{ok:true,value}` 填进输入框并**立即走同一条提交路径**，`{ok:false}` 用既有 `.dbh-writefail` 显示 `error.message`，取消（`null` / 无 value）**什么都不做**——不清空用户已填的内容。桌面端这是系统目录框，网页端是 DSH 自己的目录浏览；路径只由平台产生，插件不读本机目录。
@@ -222,11 +226,11 @@
 
 - **实测宽度 = 回调 ref 持有的 `ResizeObserver`**（`attachMeasuredWidth`），不是「effect 里读一次 `ref.current`」：后者依赖数组为空，列没在那一刻挂上（切面、重挂载、宿主延迟挂载）就**永不重测**，宽度恒 0、布局静默退回 `window.innerWidth`。回调 ref 负责挂/换/卸（同一节点重复调用是 no-op），挂载 effect 只负责卸载时 disconnect；**没有任何计时器**（残留 interval 会让 `check:ui` 挂住）。没有 `ResizeObserver` 的宿主（旧浏览器、离屏门）才回退 viewport。
 
-- **唯一界面**：0.1.x 已不再支持（最低 DSH 0.2.1，预发布算同一条线），所以不再有版本分叉的旧 DOM；宿主版本过旧只显示一条 `.dbh-tooold` 警告，页面与操作不受影响（见 `[28]`）。
+- **唯一界面**：0.1.x 已不再支持（最低 DSH 0.2.1，预发布算同一条线），所以不再有版本分叉的旧 DOM。宿主版本门槛由 `engines.dsh` 在安装/激活期强制；页面不再有 `.dbh-tooold` 警告或版本判断分支。
 - 现代面硬约定：
   1. 页头 = 标题 + 灰色版本号 + 一行「↑ 可升级到 x」文字链接（点击才展开中性说明面板；**禁止红底/红框/error 色**）+ 图标式 ↻；**链接的 tooltip 描述它真正做的事（`ver.linkHint`「展开升级说明与安装命令」），不得写成 `ver.copySpec`（「点击复制 …」）**——复制按钮在面板内，tooltip 与动作不一致时用户会为了复制而点开面板；
   2. 状态行只显示「运行中/已停用 · N 个连接」；工具数 / 一次性模式 / dbhub 版本进页面底部「ⓘ 说明与技术详情」折叠区（默认收起）；
-  3. 设置 = **所有非弹窗、非手机页面（宽屏页 / 插件页 / 窄桌面列）一律一行紧凑设置条**（窄列自动加 `.dbh-barnarrow` 隐藏标题与状态词、收窄间距，**不得退回竖排设置行**；弹窗与手机才用竖排）。宽屏条 `.dbh-settingsbar` 两行：第一行标签 + 状态词 + `primitives.Switch` + 更新间隔输入 + 天，第二行并发数 / 默认行数 / 导出目录；开关 `scale(.85)`；弹窗/手机为紧凑设置行（13px 标题、8px padding、开关 `scale(.8–.9)`）——**字号与控件刻意弱化，连接列表才是主体**。状态词统一为 `启用/停用`、`显示/隐藏`、`开启/关闭`；**没有保存按钮**（见上节「改完即生效」），导出目录那一行收起时永远不换行。
+  3. 设置 = **所有非弹窗、非手机页面（宽屏页 / 插件页 / 窄桌面列）一律紧凑设置条**（窄列自动加 `.dbh-barnarrow` 隐藏标题与状态词、收窄间距，**不得退回竖排设置行**；弹窗与手机才用竖排）。宽屏条 `.dbh-settingsbar` 两行：第一行三个开关（插件启用/停用、侧边栏入口显示/隐藏、向模型注入访问策略开启/关闭），第二行三个字段（测试并发数、默认返回行数、导出目录）；开关 `scale(.85)`；弹窗/手机为紧凑设置行（13px 标题、8px padding、开关 `scale(.8–.9)`）——**字号与控件刻意弱化，连接列表才是主体**。状态词统一为 `启用/停用`、`显示/隐藏`、`开启/关闭`；**没有保存按钮**（见上节「改完即生效」），导出目录那一行收起时永远不换行。
   4. 行内只读 chip 在三种布局都出现（见上表）；
   5. 弹窗面的设置收进状态行「设置」折叠，宽屏面直接展开。
 - **设置区新增的字段（`defaultMaxRows` / `batchConcurrency` / `exportDir`）与写通道**：三个字段都走既有 `saveConfig`（同一个设置条/设置行、同一份 `.dbh-writefail`），但**`exportDir` 必须绕开 `configForms.set` 快路径、强制 `POST /options`**：它是唯一在宿主侧做「目录真能写」探针的选项（`badExportDir`），而官方表单只有 `true/undefined` 两种回答、没有错误通道，走表单会让拒绝原因丢失、甚至显示「已保存」。`/options` 对这类**业务性拒绝**回 200 `{ok:false,error:'<本地化原因>'}`（客户端 `request()` 对非 2xx 只显示通用「写入失败」），因此 saveOptions 里应把含 `exportDir` 的 patch 直接交给桥。输入框占位「留空 = 默认位置（数据目录/exports）」，值从 `/state` 的 `exportDir` 回填（空串 = 默认）。

@@ -1,14 +1,23 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-12",
+  "updatedAt": "2026-12-24",
   "notes": [
     "Single source of truth for which DSH versions this plugin declares support for.",
     "tier=declared is blocking: a release may not ship while any declared target fails.",
     "tier=advisory is informational: it is reported and reviewed, but never blocks.",
     "The product only supports DSH >= 0.2.1 (lib/meta.mjs DSH_MIN_SUPPORTED); 0.1.x",
     "and 0.2.0 are not supported at all, so they must not appear here.",
-    "Older release lines are covered by their LAST rc (alphas are not); the newest",
-    "line is covered including its prereleases, because that is what users run first.",
+    "VERSION POLICY (2026-12; amended 2026-12-16 for 0.3.x):",
+    "- old lines (below 0.3.0): one target per DSH VERSION NUMBER (major.minor.patch);",
+    "  0.2.2-rc.1 and 0.2.2-rc.2 are ONE tested version, pinned to the newest build.",
+    "- new lines (0.3.0 and above): EVERY prerelease build is its own target and keeps",
+    "  its own evidence. rc.1 and rc.2 are never merged into one claim.",
+    "- Until a higher version number exists (e.g. 0.3.1 appears), the rendered DSH-",
+    "  version title stays the full build (0.3.0-rc.1, 0.3.0-rc.2). After a newer",
+    "  line exists, the title normalizes to the base version number (0.3.0), while",
+    "  both the per-build rows and the tested-build detail remain intact.",
+    "`line` names the major.minor.patch family; `version` is the exact build tested,",
+    "so the evidence can never be attributed to a build that was not run.",
     "era describes the host integration the version is expected to use; the harness",
     "derives expected log lines and API availability from it (see lib/matrix.mjs).",
     "ui is the client face the version renders: every supported version (0.2.1,",
@@ -18,59 +27,93 @@
   ],
   "targets": [
     {
-      "version": "0.2.1-rc.2",
-      "tier": "declared",
-      "era": "modern",
-      "ui": "modern",
-      "why": "0.2.1 线的基线：插件的最低支持版本 + 已实测通过",
-      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
-    },
-    {
+      "line": "0.2.1",
       "version": "0.2.1-rc.5",
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.2.1 线的最后一个 rc（旧版本线只覆盖 rc，不覆盖 alpha）",
+      "why": "0.2.1 线（旧版本线）：按版本号覆盖，rc.5 是该线最新构建",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     },
     {
-      "version": "0.2.2-rc.1",
-      "tier": "declared",
-      "era": "modern",
-      "ui": "modern",
-      "why": "0.2.2 线的第一个 rc：老宿主行为不能被后续 rc 覆盖后丢掉",
-      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
-    },
-    {
-      "version": "0.2.2-rc.2",
-      "tier": "declared",
-      "era": "modern",
-      "ui": "modern",
-      "why": "0.2.2 线的中段 rc：沿用上一个版本的实测点，防止回归",
-      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
-    },
-    {
+      "line": "0.2.2",
       "version": "0.2.2-rc.5",
       "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "npm dist-tag latest 与 next 都指向它：用户默认装到的版本，必须覆盖",
+      "why": "0.2.2 线（旧版本线）：按版本号覆盖，rc.5 是该线最新构建（长期是用户默认装到的版本）",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     },
     {
-      "version": "0.2.1-rc.3",
-      "tier": "advisory",
+      "line": "0.2.3",
+      "version": "0.2.3-alpha.4",
+      "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "0.2.1 线的抽样观察项（不阻塞发版）",
+      "why": "0.2.3 线（旧版本线，npm 上只有 alpha）：按版本号覆盖，alpha.4 是该线最新构建",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     },
     {
-      "version": "0.2.2-alpha.3",
-      "tier": "advisory",
+      "line": "0.3.0",
+      "version": "0.3.0-alpha.1",
+      "tier": "declared",
       "era": "modern",
       "ui": "modern",
-      "why": "最新预发布线的 alpha 抽样（观察项）",
+      "why": "0.3.0 线（新版本线）：0.3.x 从 0.3.0 起按构建逐一覆盖，alpha 不跳过，保留 0.3.0-alpha.1 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.1",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.1 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.2",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.2 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.3",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.3 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.4",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线，npm dist-tag latest 指向它）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.4 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.3.0",
+      "version": "0.3.0-rc.5",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.3.0 线（新版本线，npm dist-tag next 指向它）：0.3.x 从 0.3.0 起按构建逐一覆盖，保留 0.3.0-rc.5 的独立实测",
+      "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
+    },
+    {
+      "line": "0.4.0",
+      "version": "0.4.0-alpha.1",
+      "tier": "declared",
+      "era": "modern",
+      "ui": "modern",
+      "why": "0.4.0 线（新版本线，npm dist-tag alpha 指向它）：0.4.x 从 0.4.0 起按构建逐一覆盖，保留 0.4.0-alpha.1 的独立实测",
       "expect": { "bridge": "required", "settingsNamespace": "absent", "configForm": "optional" }
     }
   ]

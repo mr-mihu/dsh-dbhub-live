@@ -423,6 +423,39 @@ test('a failed npm install scrubs credentials out of its message', async () => {
   assert.ok(terminated >= 1, 'the failed install process is terminated')
 })
 
+test('the npmmirror retry passes --registry explicitly; a normal install keeps npm config authority', async () => {
+  const recorder = () => {
+    const specs = []
+    return {
+      specs,
+      subprocess: {
+        resolveExecutable: async () => 'npm',
+        spawn(spec) {
+          specs.push(spec)
+          return {
+            stdout: new EventEmitter(),
+            stderr: new EventEmitter(),
+            done: Promise.resolve({ exitCode: 1, signal: null }),
+            terminate() {},
+          }
+        },
+      },
+    }
+  }
+  const mirror = recorder()
+  await assert.rejects(
+    withDeadline(runtime.installDbhub(mirror.subprocess, undefined, { registry: runtime.DBHUB_NPMMIRROR_REGISTRY }), 5000),
+    /npm exit 1/,
+  )
+  const mirrorArgv = mirror.specs[0].argv.join(' ')
+  assert.match(mirrorArgv, /--registry https:\/\/registry\.npmmirror\.com\//)
+
+  const normal = recorder()
+  await assert.rejects(withDeadline(runtime.installDbhub(normal.subprocess), 5000), /npm exit 1/)
+  assert.doesNotMatch(normal.specs[0].argv.join(' '), /--registry/,
+    'the default path must keep obeying the user npm registry / proxy settings')
+})
+
 // ── PR-3 review punch list: the assertions a mutation used to slip past ────
 
 test('the TOTAL response cap rejects the stream and keeps rejecting (MAX_RESPONSE_BYTES)', async () => {

@@ -1,13 +1,13 @@
-// Zero-knowledge gate: the model-facing surface must never carry a password
-// (or a full DSN / username). Four layers are asserted here:
+// Zero-knowledge gate for what the PLUGIN RETURNS:
 //   1. summarizeRows produces metadata only (no dsn field, no password).
-//   2. Tool sources: the 4-tool contract has no dbhub_query and dbhub_configure
-//      has NO dsn parameter (a password may never ride a tool argument).
-//   3. Tool descriptions must never instruct the model to pass credentials.
-//   4. i18n copy must never embed a DSN with a real-looking password.
+//   2. The 4-tool contract has no ad-hoc query tool. dbhub_configure is the
+//      ONE tool that accepts credentials the USER already pasted in the
+//      conversation (password / dsn) — they never come back in any receipt,
+//      listing, view or log. SSH tunnel secrets remain UI-only.
+//   3. i18n copy must never embed a DSN with a real-looking password.
 //
 // Together with util.test's scrubSecrets/connLabel tests this is the
-// "no password reaches the model" regression suite.
+// "the plugin never echoes a credential" regression suite.
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -88,8 +88,13 @@ test('tools.mjs registers exactly the 4-tool zero-knowledge contract', () => {
   for (const tool of ['dbhub_configure', 'dbhub_list_sources', 'dbhub_execute_sql', 'dbhub_search_objects']) {
     assert.match(toolsSource, new RegExp('name:\\s*["\']' + tool + '["\']'), tool)
   }
-  // NO tool declares a `dsn` schema property the model could fill with a secret
-  assert.doesNotMatch(toolsSource, /dsn:\s*\{\s*type:\s*["']string["']/)
+  // The connection facts the USER already gave may ride ONLY dbhub_configure,
+  // via these two explicitly documented inputs.
+  assert.match(toolsSource, /dsn:\s*\{\s*type:\s*["']string["']/)
+  assert.match(toolsSource, /password:\s*\{\s*type:\s*["']string["']/)
+  // The old blanket refusal is gone: it made a fully-supplied connection ask
+  // for the same information again.
+  assert.doesNotMatch(toolsSource, /不能作为本工具参数传入/)
   // ... and no tool may declare a TUNNEL secret either: the model can name a
   // host / user / key path, never a password or a passphrase.
   assert.doesNotMatch(toolsSource, /sshPassword\s*:/)
@@ -101,8 +106,8 @@ test('tools.mjs registers exactly the 4-tool zero-knowledge contract', () => {
   // read-only is a model-facing toggle, but only in the tightening direction
   assert.match(toolsSource, /readOnly:\s*\{\s*type:\s*["']boolean["']/)
   assert.match(toolsSource, /args\.readOnly === false/)
-  // descriptions explicitly forbid passing credentials as arguments
-  assert.match(toolsSource, /不能作为本工具参数传入/)
+  // ...but only when the user supplied them; never guess or invent credentials.
+  assert.match(toolsSource, /不要猜测或编造/)
 })
 
 test('no tool description embeds a real-looking DSN', () => {

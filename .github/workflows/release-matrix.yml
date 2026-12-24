@@ -34,6 +34,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # `dsh plugin add` (the real install path exercised with --provision cli
+      # below) drives pnpm. GitHub's hosted runner has no pnpm on PATH, so
+      # without this every DSH version fails at provisioning with exit 127.
+      - name: Install pnpm for dsh plugin add
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.20.0
       # The harness has no runtime dependencies, so no install step is needed.
       - name: Pre-install pinned DSH CLIs with mise (no activation)
         uses: jdx/mise-action@v2

@@ -4,7 +4,7 @@
 
 ## 定位
 
-DSH host 插件（Node ESM）+ Web client 插件：把 dbhub（Bytebase 的数据库 MCP 服务器）接入 DSH。两个性质：**零知识**（DSN/密码只在宿主侧，模型只见 source 句柄与元数据）+ **一次性进程**（每次调用 spawn 一条 dbhub，跑完即杀）。附配置页（设置 → DBHub 数据库工具 / 侧边栏 / 插件页「配置」）：连接管理、连接测试、SSH 层独立测试、环境级只读、SSH 隧道、版本与更新检查；5.2 起三套布局（弹窗 / 宽屏 / 小屏）。
+DSH host 插件（Node ESM）+ Web client 插件：把 dbhub（Bytebase 的数据库 MCP 服务器）接入 DSH。两个性质：**凭据不回显**（DSN/密码只在宿主侧使用；只有用户本人在对话里已经给出的凭据可经 `dbhub_configure` 的 `password` / `dsn` 传回，任何回执 / 列表 / 视图都不回显）+ **一次性进程**（每次调用 spawn 一条 dbhub，跑完即杀）。附配置页（设置 → DBHub 数据库工具 / 侧边栏 / 插件页「配置」）：连接管理、连接测试、SSH 层独立测试、环境级只读、SSH 隧道、版本与更新检查；5.2 起三套布局（弹窗 / 宽屏 / 小屏）。
 
 ## 仓库结构
 
@@ -17,13 +17,23 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 
 ## 红线（结论）
 
-### 零知识
-- 工具参数**不得有 `dsn`**；`dbhub_configure` 收到 `args.dsn` 直接拒绝（`result.noDsnViaModel`）。
-- 模型可见文本（结果/列表/标签/错误/stderr/诊断）一律过 `connLabel` 或 `scrubSecrets`；清洗要折叠任意 URL 连接串的整个 userinfo → [原因](doc/ARCHITECTURE.md#零知识边界)。
-- `connLabel` 是**结构性闸门**：只有 `new URL()` 真正解析成功的串才被信任（`Server=…;pass=…`、Go 风格 `u:secret@tcp(…)`、JDBC 属性后缀、裸路径一律 → 本地化占位 `result.unknownConn`，绝不回显原串）；解析成功的值再过两条 path 闸门——含 `@`（userinfo），或含 key 命中 `/pass|pwd|secret|token|auth|cred/i` 的 `k=v` 对 —— 命中即占位。**不要用密码关键词表代替它**，也不要加"字段里 includes 密码"的判据（会杀掉 `postgres:postgres@…/postgres` 这类正常标签）。`decodeURIComponent` 必须兜底（失败用原串）、`connLabel` 整体 try/catch：单条坏行不得让整份列表抛错 → [原因](doc/ARCHITECTURE.md#零知识边界)。
+### 凭据不回显
+- **用户已经给出的凭据可以经模型传回**：只有 `dbhub_configure` 声明 `password` / `dsn`，且只应在用户本会话里已经直接给出时原样传入（`dsn` 可为 URL / JDBC，由 `parseConnectionInput` 解析；只有用户明确说没有密码时 `password:''` 才表示无密码）。不得猜测、编造，也不得主动让用户把密码发到普通聊天里。其它三个工具不得声明这类参数。
+- 插件产生的一切可见文本（结果 / 列表 / 标签 / 错误 / stderr / 诊断）一律过 `connLabel` 或 `scrubSecrets`；`dbhub_configure` 回执、缺失字段提示、探连错误里也不得回显用户传入的 `password` / `dsn`。
+- 模型可见文本（结果/列表/标签/错误/stderr/诊断）一律过 `connLabel` 或 `scrubSecrets`；清洗要折叠任意 URL 连接串的整个 userinfo → [原因](doc/ARCHITECTURE.md#凭据不回显边界)。
+- `connLabel` 是**结构性闸门**：只有 `new URL()` 真正解析成功的串才被信任（`Server=…;pass=…`、Go 风格 `u:secret@tcp(…)`、JDBC 属性后缀、裸路径一律 → 本地化占位 `result.unknownConn`，绝不回显原串）；解析成功的值再过两条 path 闸门——含 `@`（userinfo），或含 key 命中 `/pass|pwd|secret|token|auth|cred/i` 的 `k=v` 对 —— 命中即占位。**不要用密码关键词表代替它**，也不要加"字段里 includes 密码"的判据（会杀掉 `postgres:postgres@…/postgres` 这类正常标签）。`decodeURIComponent` 必须兜底（失败用原串）、`connLabel` 整体 try/catch：单条坏行不得让整份列表抛错 → [原因](doc/ARCHITECTURE.md#凭据不回显边界)。
 - `runAdhoc` 的结果**首行 prefix 与正文一起过 `scrubSecrets`**（含调用方传入的 `label`）。
 - 卡片写命令的补丁**只带元数据**（`op/path/title/env/from/ro/source`）：`/op` 响应里没有 `dsn`、没有 `ssh`；镜像要的 DSN 由 `mirrorPatchOf` 从 store 回读（`publishFast` 只喂宿主内存）。
-- 密码与完整 DSN 只经界面：`askUser`（configure）/ `configOp`（配置页）。门禁 `test/zero-knowledge.test.mjs`。
+- 仍只经界面的秘密：SSH 密码 / passphrase、配置页 `configOp` 的连接串。门禁 `test/zero-knowledge.test.mjs` + `test/chat-configure.test.mjs`。
+
+### 对话优先的 dbhub_configure（6.3 起）
+- **不再有模式选择弹窗**：旧流程"输入完整 DSN / 填写分项 / 扫描"整块已删；也没有 `ask-credentials` 弹窗。缺少连接事实时 `runConfigure` 返回 `{ ok:false, missing:[...] }` + 可行动的文本，由模型在对话里只问缺项（`result.needConnFields` / `need*Hint`）。模型把答案带回来时**要一起传全部已知字段**。**空字符串不是“留空 = 沿用/默认值”**：`database` / `user` 为空（无论省略还是显式传 `""`）仍算 missing，必须向用户要真实值——MySQL 需要真实库名，空账号会被拒；只有用户明确说没有密码时 `password:''` 才是有效的“无密码”。没有注册所给值时，提示文字也不得出现“留空（使用默认库/空账号）”这种选项。
+- **`password` / `dsn` 是合法入参**（只有 dbhub_configure 有）：`dsn` 由 `parseConnectionInput` 解析（URL、`jdbc:mysql://…?user=&password=`、`jdbc:postgresql://`、SQLite、JDBC SQL Server 分号串）；解析不了 → `result.badDsnInput`，不回显原文。传进来的密码只经 `preparedDsn`/`persistEnv` 的凭据路径落库，**回执 / 列表 / 日志一律不回显**（测试用 `SECRET` canary 钉住）。
+- **必需字段**：type / host / database / user（SQLite 只要 type+host）。缺失时回执给 `missing`，不发起探连。字段齐 → 自动试连：成功 → `persistEnv`；probe 说需要凭据 → `missing:['password']`（空账号被拒 → `missing:['user']`）；其它失败 → `result.probeFailedNoSave`（无写入）。**没有"改走完整录入"的兜底弹窗**。
+- **dbhub 未安装**（`未安装 dbhub` / `dbhub is not installed`）：完整事实照样 `persistEnv` 并附 `result.runtimeMissingAfterSave`；首次查询再由 `ensureDbhubRuntime` 请求一次安装授权。别让 runtime 缺失退回旧模式弹窗。
+- **同主机的库切换**：只改 `database` 时 `runConfigure` 用 `resolveEnvSecrets(existingRow)` 取回旧密码拼新 DSN（`dsnPassword`），不让用户重输；host/type/port/user 任一变了才不沿用。
+- **扫描只在用户同意时**：`scan:true` 才进旧扫描流程（仍先 `askUser` 授权、候选确认）。无连接事实的缺失回执只在 `walkForCandidates(wsPath,{count:0}).length>0` 时附 `result.scanReadyHint`——空工作区绝口不提扫描。扫描后的持久化/连线仍走既有路径。
+- **`decideConfigureStep` / `argsChangedEndpoint`** 已不在 tools 里使用；`config.mjs` 中保留导出仅为兼容旧的纯函数测试（新流程测试 `test/chat-configure.test.mjs`，旧的 `configure-options` / `configure-ssh` 仍过）。改 `dbhub_configure` 的 schema 或文案时同步 `test/zero-knowledge.test.mjs`（现在只钉"只有 configure 声明 password/dsn"，不再断言它们不存在）。
 
 ### 一次性进程
 - `resolveSource` 解 DSN → `runAdhoc` 起一条 `dbhub --transport stdio`，跑完 terminate。**无常驻服务**（无指纹 / mtime / 空闲回收 / respawn / 孤儿清理 / 配置重启）→ [原因](doc/ARCHITECTURE.md#一次性进程的理由)。
@@ -31,7 +41,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 - **等人工具不得声明工具级 `timeoutMs`**：`dbhub_configure`（口令/DSN 弹窗）与 `dbhub_execute_sql`（写授权弹窗）都不设。`defineTool({timeoutMs})` 到点会 abort `exec.signal`，approval 把 abort 折成 `cancelled`——用户只是没顾上看弹窗，两分钟后就被判成「拒绝」并让模型以为工具坏了（真实会话日志里被取消的 dbhub 授权全部卡在整 60s，正是 `execute_sql` 原来的 60000）。不设不会失守：机器侧仍由 `MCP_INIT_TIMEOUT_MS` / `MCP_CALL_TIMEOUT_MS` / 探针预算兜底，用户中断（Esc）照常走 abort。不等人的 `dbhub_list_sources`（30s）/ `dbhub_search_objects`（60s）保留上限。门禁 `test/tool-timeouts.test.mjs`。
 - **上限与解码**：stdout 用 `StringDecoder('utf8')` 累积解码（`String(chunk)` 会把跨 64KiB 边界的中文切成 `U+FFFD`），行用片段数组而非 `buf +=`（32MB 单行 3.6s 同步拷贝）；超 `MAX_LINE_BYTES = 8 MiB`（单行）/ `MAX_RESPONSE_BYTES = 64 MiB`（累计）→ `code:'MCP_TOO_LARGE'` + 终止本次调用。
 - **pending 的 key 是字符串 id**（`String(msg.id)`，number 与字符串回包都能匹配）；`handle.stdin` 必须挂 `'error'` 监听（写已关闭管道 → `settleAll`，否则是 uncaught）；`waitForExit` 返回 `false` 要再 `terminate()` 一次并 `warnOnce`（不含路径）。
-- **运行时只有两条来源**：用户自装（PATH / mise）或**一次经用户同意**的固定版本安装（`DBHUB_PINNED_VERSION = '2.1.0'`，见「dbhub 运行时」）。任何路径都不得在用户未同意时启动安装：boot 只探测已有可执行文件，工具侧缺件时经 `approval.request` 问一次（`ensureDbhubRuntime`），拒绝就回可行动文案。安装 npm 也必须 drain stdout 且有总超时（`DBHUB_INSTALL_TIMEOUT_MS = 180s`）：stdout 无人读 → 64KiB 管道写满 → 安装永不退出 → `installingDbhub` 永不落 → 本会话 dbhub 永久不可用。
+- **运行时只有两条来源**：用户自装（PATH / mise）或**一次经用户同意**的固定版本安装（`DBHUB_PINNED_VERSION = '2.2.0'`，见「dbhub 运行时」）。任何路径都不得在用户未同意时启动安装：boot 只探测已有可执行文件，工具侧缺件时经 `approval.request` 问一次（`ensureDbhubRuntime`），拒绝就回可行动文案。安装 npm 也必须 drain stdout 且有总超时（`DBHUB_INSTALL_TIMEOUT_MS = 180s`）：stdout 无人读 → 64KiB 管道写满 → 安装永不退出 → `installingDbhub` 永不落 → 本会话 dbhub 永久不可用。
 - 能力探测按 `exe + mtimeMs` 进程内缓存（`lib/capability.mjs`）：每次 TOML 调用重扫 6 个候选 × 6 层 + `readFileSync` 是不必要的；命中返回**副本**，调用方改不动缓存。
 - `waitForExit` 的等待也是**有界**的（`EXIT_WAIT_MS = 5s`）：逃出受管进程组的后代会让它永不 settle，超时按 `false` 处理（再杀一次 + 只警告一次）。
 - `MAX_RESPONSE_BYTES` 是**每个客户端一生累计**：单次超过 64 MiB 的合法导出会被 `MCP_TOO_LARGE` 切断，这是有意的取舍（宁可明确失败，也不把宿主内存吃满）。
@@ -39,20 +49,21 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 - `apply()` 只注册工具 + `startBackgroundBoot` bookkeeping；dbhub 解析发生在每次调用（`runtime.json` 缓存）；无数据源照常启动。
 
 ### dbhub 运行时（固定版本 + 单次审批）
-- **版本是常量**：`lib/runtime.mjs` 的 `DBHUB_PINNED_VERSION = '2.1.0'` + `DBHUB_PACKAGE`，安装串 `DBHUB_INSTALL_SPEC` 恒为 `<包>@<版本>`。**没有任何开关能改它**（没有 `dbhubPackage` 选项、没有 `DSH_DBHUB_PACKAGE`），也没有 `latest`、没有 `^`/`~` 范围。升级 = 改常量 + 重跑实测，随插件发版。
-- **只有一次显式安装**：`ensureDbhubRuntime(ctx, subprocess, exec)`（tools.mjs）先 `resolveDbhubExe`（持久化路径 → mise → PATH），缺件才 `approval.request` 问**一次**（`approval.installReason` 写明包名、版本、体积），`allowed-once` 之后才 `installDbhub`。拒绝 / `unavailable` / `never` / 子代理无父会话 → 本地化拒绝文案（`result.installDenied` / `installNoApproval` / `installDelegatedNoChannel`），**零下载**。
+- **版本是常量**：`lib/runtime.mjs` 的 `DBHUB_PINNED_VERSION = '2.2.0'` + `DBHUB_PACKAGE`，安装串 `DBHUB_INSTALL_SPEC` 恒为 `<包>@<版本>`。**没有任何开关能改它**（没有 `dbhubPackage` 选项、没有 `DSH_DBHUB_PACKAGE`），也没有 `latest`、没有 `^`/`~` 范围。升级 = 改常量 + 重跑实测，随插件发版。
+- **安装只在用户同意后发生，入口两个**：① `ensureDbhubRuntime(ctx, subprocess, exec)`（tools.mjs）先 `resolveDbhubExe`（持久化路径 → mise → PATH），缺件才 `approval.request` 问**一次**（`approval.installReason` 写明包名、版本、体积），`allowed-once` 之后才 `installDbhub`；拒绝 / `unavailable` / `never` / 子代理无父会话 → 本地化拒绝文案（`result.installDenied` / `installNoApproval` / `installDelegatedNoChannel`），**零下载**。② 设置页 / 插件详情页 / 启用引导的安装按钮发 `{op:'dbhubInstall', registry?}`，**点击即同意**，不经 approval。`runOp` 调 `startRuntimeInstall` 立即返回、**不等 npm**（HTTP 写超时 90s 小于安装预算 180s，重载也能看到进度）；`runtimeInstall` 是 `createHostCore` 的内存状态 `{phase:'installing'|'success'|'failed', channel, startedAt, finishedAt, error}`（进程退出回到 idle，不持久化），以 JSON 放在 `/state` 的 `dbhubInstall`，客户端 `runtimeOf` 解析；现有 1.5s `/state` 轮询让所有入口一致显示。失败可重试；**默认源失败后 UI 才提供显式 npmmirror 重试**（`DBHUB_NPMMIRROR_REGISTRY` → 本次 `--registry`），普通安装不加 `--registry`，沿用 npm registry / `.npmrc` / 代理。
 - **boot 不安装**：`startBackgroundBoot` 只 `resolveDbhubExe` 探测已有二进制（`DBHUB_NOT_INSTALLED` 只打一行日志），能力探测因此永远不触发网络。
 - **没有自动更新**：`maybeRefreshDbhub` 已删除，`updateIntervalDays` 选项与设置项一起删除；`runtime.json` 的 `dbhubInstallAt` 只作时间戳展示。
 - **安装形状**：`npm install @bytebase/dbhub@<固定版本> mysql2 pg mssql mariadb --prefix <RUNTIME_DIR> --no-save --omit=optional`。四个驱动是**直接根**，所以 `--omit=optional` 丢不掉它们；`oracledb` / `cpu-features` / AWS SDK 因此不进树——`cpu-features` 要 node-gyp，`oracledb` 有 install 脚本，而 pnpm 11+ 默认 `strictDepBuilds: true`，带脚本的依赖会让**插件安装**本身失败。
-- **状态可见**：`/state` 的 `dbhubRuntime`（`pinnedVersion` / `installSpec` / `present` / `managed`）由 `dbhubRuntimeInfo()` 只读计算；设置页的「技术详情」显示「固定在 {spec}；已安装 / 尚未安装（首次查询时会请求一次授权）」。读它不安装、不探测。
+- **状态可见**：`/state` 的 `dbhubRuntime`（`pinnedVersion` / `installSpec` / `present` / `managed`）由 `dbhubRuntimeInfo()` 只读计算，`dbhubInstall` 是宿主内存里的本次安装进度（见上）；设置页的「技术详情」显示「固定在 {spec}；已安装 / 尚未安装（首次查询时会请求一次授权）」。读它不安装、不探测。
 - **用户自装优先**：PATH / mise 的 dbhub 永远先被采用，且永不被替换；`isAutoManagedExe()` 只用来判断「是不是我们装的那份」。
+- **0.3.x 插件页入口**：client 另注册 `plugins.bundle.activation`（key `dsh-dbhub-live`）、`plugins.detail.badge` 与 `plugins.detail.actions`（后两者仅在 `subject.kind === 'bundle' && subject.pkg.name === 'dsh-dbhub-live'` 时渲染）。三个组件都只读同一个 `face` 快照，只有用户点击按钮才发 `dbhubInstall`；旧 DSH 没有这些 slot 时注册回调不触发，设置卡片与侧边栏入口仍工作（最低 0.2.1 不变）。
 
 ### 执行路径
 - `ro === true || ssh != null` → 临时 `--config`；其余走 `--dsn`。
 - TOML 里秘密只写 `${DSH_DBHUB_SEC_*}` 占位符，真值走子进程 env；**引用集合 == env 键集合**（`test/toml.test.mjs`）。
 - `tomlString` 转义**全部** TOML 禁止的字符：`\\ " \r \n \t` 之外还有 C0 控制符与 DEL（`\b`/`\f` 用短转义，其余 `\uXXXX`）。裸控制符让整份文档不可解析，而 dbhub 的报错不指名字段——一个控制符会伪装成「隧道坏了」（`test/toml.test.mjs`）。
 - `[[tools]]` 是白名单：只读必须写**两条** → [原因](doc/ARCHITECTURE.md#一次性toml的由来)。
-- 版本门槛：**本插件安装并实测的是 2.1.0**；自装的 1.4.0+ 仍可用（TOML 方言就按它写的），`< 1.0.0` 拒绝（`result.dbhubTooOld`）；不生成未实测写法。
+- 版本门槛：**本插件安装并实测的是 2.2.0**；自装的 1.4.0+ 仍可用（TOML 方言就按它写的），`< 1.0.0` 拒绝（`result.dbhubTooOld`）；不生成未实测写法。
 - 临时文件在 `$DSH_HOME/storages/dsh-dbhub-live/tmp/`：`finally` 尽力删 + boot 时 `sweepTempToml()`。
 
 ### 环境选项（只读 / SSH / 结果行数上限）
@@ -68,7 +79,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 - `renameWorkspaceEnv` 返回 `{ name, collided, renamed }`：落到已存在的环境必须先确认（`{confirm:true}` / 卡片 `overwrite:true`），未确认则 `renamed:false` 且零写入；`newEnv` 空 = 不改名（不会归一成 `default`）。**冲突判据是 `collided === true`**——用 `!renamed` 会把「改到自己的名字」（`{renamed:false, collided:false}`）误报成「目标环境已存在」；同名 = 无需改名，继续后续写入。`copyFrom` 覆盖已有环境同样先问，且选项取自**源行**（源行没有的只读/隧道即清掉）。
 - 描述符 `{dsn, ro, ssh, dsnPasswordRef?}`：**执行/探连前必须用 `resolveEnvSecrets(credentialsOf(ctx), row)` 解析 SSH ref 与数据库口令 ref**（每次操作重新解析、不缓存；SSH 解析失败 → `result.sshSecretMissing`、数据库口令解析失败 → `result.dsnSecretMissing`，两者都**不 spawn dbhub**，绝不退化成空口令）。`probeConnection` 验有效连接，`probeSshTunnel` 只验 SSH 层（`SSH_LAYER_RE` → 断；否则 `DB_LAYER_RE` / 指名转发目标 → 通；都没有 → unknown）。探连的 ssh 三态：`null` = 用户解除隧道（按无隧道探）/ 对象 = 表单在编辑（先与已存行 merge）/ **缺省 = 卡片三项全空**（`connDraftOf` 不发 `ssh` 键，此时用已存行的隧道——否则探的是裸连接，不是会保存的那条）。
 - 预算 `PROBE_TIMEOUT_MS = 25s` / `PROBE_TIMEOUT_SSH_MS = 45s` < 客户端看门狗 30s/60s；宿主兜底 = 预算 + 500ms → [原因](doc/ARCHITECTURE.md#环境选项与执行预算)。
-- UI 落点：行内 `.dbh-rochip`（点击发 `{op:'options', readOnly}`）；SSH 只进 tooltip；**每环境的行数输入已移除**（`maxRows` 是全局设置，见「设置项」）。见 [doc/CLIENT.md](doc/CLIENT.md)。
+- UI 落点：行内 `.dbh-rochip`（点击发 `{op:'options', readOnly}`）；SSH 只进 tooltip；**每环境的行数输入已移除**（默认返回行数 `defaultMaxRows` 是全局设置，见「设置项」）。见 [doc/CLIENT.md](doc/CLIENT.md)。
 - **结果行数上限只留全局**：设置项 `defaultMaxRows`（`lib/options.mjs`，整数，默认 `0` = 不限）。**每环境的值已弃用**——存储层的 `maxRows` 字段保留兼容（老数据可读写、`0`/`null` 仍是显式 delete），但**不参与任何判定**，卡片也不再提供输入框：每个数据源单独设上限没有真实使用场景，一个全局兜底 + 单次调用覆盖就够了。非法值（负数/小数/非数字/NaN）在 `options.validatePatch` 抛 `code:'badMaxRows'`（**零写入**，到不了 `applyPatch`）→ 卡片 `result.badMaxRows`。**裁剪发生在插件侧**（`capExecuteSqlText`，纯函数）：dbhub 的 `max_rows` 在静态 `[[tools]]` 里、`--dsn` 路径根本没有 TOML，单次调用改不了它，所以插件拿到结果文本后自己裁。只裁 `statements[i].rows` 数组（加 `truncated:true`/`shown:N`，**保留原 `count`**、不二次序列化行值），并在结果**首行**加一条本地化提示（写明本次上限、原行数、「可用 maxRows 覆盖」）；**JSON 解析失败或结构不符一律原样返回**。执行侧优先级 = 调用参数 > 全局设置（`resolveRowCap(args, options.get('defaultMaxRows'))`），参数 `0` = 本次完全不限；`dbhub_execute_sql` 的 `maxRows` **只用于本次裁剪，绝不透传给 dbhub**。门禁 `test/max-rows.test.mjs` + `check:ui` `[48]`。
 
 ### 顺序与复制（拖拽排序 / 跨工作区移动 / 复制数据源）
@@ -87,7 +98,7 @@ release-test/ 版本矩阵实测 | doc/ 文档 | .github/ CI | cordis.patch.yml 
 
 ### 结果导出（CSV / JSON）
 - **形态**：插件没有结果卡片可挂按钮，导出是**工具参数**——`dbhub_execute_sql` 的可选 `export: 'csv' | 'json'`；省略时行为逐字节不变。命中时把这条 SQL 的**结果行**写成本机文件，回执**只给摘要 + 文件绝对路径**（不再内联行数据）——大结果因此不占模型上下文。与 `maxRows` 一样，`export` **绝不透传给 dbhub**。
-- **行数上限**：导出**默认绕过环境的 `maxRows`**（导出就是"我要全部"）；只有调用方**显式传 `maxRows`** 才按它截断，并沿用既有截断提示语义（`result.rowsTruncated` 仍是回执首行，`count` 仍保留原值）。不设 `export` 的路径完全不变（`resolveRowCap`）。
+- **行数上限**：导出**默认绕过全局 `defaultMaxRows`**（导出就是"我要全部"）；只有调用方**显式传 `maxRows`** 才按它截断，并沿用既有截断提示语义（`result.rowsTruncated` 仍是回执首行，`count` 仍保留原值）。不设 `export` 的路径完全不变（`resolveRowCap`）。
 - **多语句**：csv = **每个 statement 一个文件**（`…-1.csv`、`…-2.csv`…）；json = **一个文件**装整个 `{source, statements:[{sql,rows,count}], exportedAt}` 载荷（**不含 DSN**，`count` 取 dbhub 原值）。
 - **落盘**：默认 `join(DATA_DIR, 'exports')`；目录 `0o700`、文件 `0o600`（沿用 `tightenStorageModes` 的约定，Windows 靠 profile ACL）。写入用 `flag:'wx'`——同名**绝不覆盖**，同一秒的再次导出自动加 `-2` 后缀。文件名 = `<sourceId 的 ASCII 安全化>-<yyyymmdd-hhmmss>-<seq>.<csv|json>`，时间戳取 **UTC**（跨时区可复现）；安全化 = `[A-Za-z0-9_-]` 原样、其余按 UTF-8 字节百分号转义（`/`→`%2F`、`\`→`%5C`、`.`→`%2E`，所以不可能出现路径分隔符、`..`、控制字符或虚线转义），超 `EXPORT_STEM_MAX = 64` 时留可读头 + `shortHash(原名)`，`con`/`nul` 等 Windows 保留名加 `_` 前缀（`test/export.test.mjs` 用 `../`、`\`、中文、emoji、200 字符钉住）。
 - **导出目录 `exportDir`（配置项，默认 `''`）**：`''` = 上面的默认目录；非空 = 用户指定目录。`~` / `~/` / `~\` 展开到用户 home；**相对路径按 `$DSH_HOME` 解析**（不是工作区——同一个配置必须在所有工作区指同一处）。解析是纯函数 `resolveExportDir`（export.mjs，规范化并去掉尾分隔符——Windows 上 `<盘符>:\dir\` 与 `…\dir` 是同一目录），导出调用点在 `tools.mjs` 的 `exportReceiptText` 里把解析结果作为 `dir` 传给 `writeExportFiles`（**export.mjs 不读 options**，避免反向依赖）。

@@ -29,13 +29,13 @@ node -e "…"   # 调用 buildDbhubToml({dsn, ro:true, ssh:{…}}) 打印文本
 
 ### 真 dbhub 冒烟（不经插件）
 
-把生成的 TOML 落到临时目录，直接跑：
+把生成的 TOML 落到临时目录，经 stdin 喂 `initialize` / `notifications/initialized` / `tools/list` / `tools/call`，跑：
 
 ```
 dbhub --transport stdio --config <file>
 ```
 
-喂 `initialize` / `tools/list` / `tools/call`。命令见本地文档 `doc/PLAN-5.1-readonly-and-ssh-tunnel.md` 附录 A（该文件 gitignore 排除、不进包）。预期：
+没有真实库时可用 `dbhub --transport stdio --demo` 先验证 `SELECT 1`。预期：
 
 - 只读环境 `INSERT` / `CREATE` 回 `READONLY_VIOLATION`；
 - `SELECT 1` 与 `search_objects` 成功（**只写一条 `[[tools]]` 会让 `search_objects` 消失**）；
@@ -81,7 +81,7 @@ node <dsh>/lib/bin.js plugin --profile web add <打包目录>/dsh-dbhub-live-<ve
 
 `dsh plugin add` 内部走 pnpm，偶尔会因 store 冲突失败：沙箱内会被拒（`EPERM` / `UNEXPECTED_STORE`）。此时可手工替换 `.dsh-a/profiles/web/node_modules/dsh-dbhub-live/` 的目录内容（`file:` 依赖就是普通目录，不写 store、不动 lockfile）。**仅用于验证，不要当成发布流程**——`release-test` 的 `provision.mode: manual` 告警就是这个退化路径。
 
-### 验证清单（0.2.x）
+### 验证清单（DSH 0.2.1+）
 
 日志应出现：
 
@@ -97,10 +97,10 @@ dbhub 插件已加载（4 个工具）
 | 请求 | 期望 |
 | --- | --- |
 | `GET /api/dsh-dbhub-live/state` | 200 + `{ok,value}`；**不带 cookie 必须 401** |
-| `POST /api/dsh-dbhub-live/options {"updateIntervalDays":3}` | 200，且 `$DSH_HOME/storages/dsh-dbhub-live/prefs.json` 落盘 |
+| `POST /api/dsh-dbhub-live/options {"defaultMaxRows":1000}` | 200，且 `$DSH_HOME/storages/dsh-dbhub-live/prefs.json` 落盘 |
 | `POST /api/dsh-dbhub-live/op {"op":{"op":"nope"}}` | 200 + `patches: []` |
 
-volatile Config 通道（0.2.1+）：在 profile 的 `cordis.patch.yml` 里钉 `- id: <行 id>` + `config: {updateIntervalDays: 5}` → 重启后视图与 `prefs.json` 都变 5（采纳），日志出现「配置表单策略已注册: auto=false」；再 `POST /options {"updateIntervalDays":9}` → **profile patch 文件本身**应被改写成 9，视图里的 `entryId` 等于该行 id（不是包名）。
+volatile Config 通道（0.2.1+）：在 profile 的 `cordis.patch.yml` 里钉 `- id: <行 id>` + `config: {defaultMaxRows: 1000}` → 重启后视图与 `prefs.json` 都变 1000（采纳），日志出现「配置表单策略已注册: auto=false」；再 `POST /options {"defaultMaxRows":5000}` → **profile patch 文件本身**应被改写成 5000，视图里的 `entryId` 等于该行 id（不是包名）。
 
 客户端包 URL 必须带 `rev`：
 
@@ -112,15 +112,15 @@ volatile Config 通道（0.2.1+）：在 profile 的 `cordis.patch.yml` 里钉 `
 
 浏览器：`http://127.0.0.1:3082` 侧边栏出现「DBHub 数据库工具」、设置里出现同名一级页面，行内显示连接元数据。
 
-### 版本过低（只验证警告，不另起版本线）
+### 最低 DSH 版本
 
-0.1.x 已不再支持，不需要另外的调试环境。若要在本机复现「版本过旧」的提示，把 `DSH_CLIENT_VERSION` 临时设成 `0.1.6` 再启动 `dsh web`：卡片会出现 `.dbh-tooold` 警告（写明需要 0.2.1、当前为 0.1.6），同时工具、连接与设置照常工作；日志出现一条不含路径的 `DSH 版本过旧` 记录。
+最低支持 DSH 0.2.1（含预发布）由 `package.json` 的 `engines.dsh: ">=0.2.1-0"` 在安装/激活期强制，插件不再自行判断版本，也没有「版本过旧」提示或可复现的警告开关。无需为 0.1.x 另起调试环境。
 
 `mise r dsh plugin … ls` 只用于核对安装版本。
 
 ### 桌面端
 
-**不做本地自动验证**——由用户经可视化「插件」页安装/更新/卸载后人工确认（见 README「更新」）。
+**不做本地自动验证**——由用户经可视化「插件」页安装/更新/卸载后人工确认（见 README「安装」「升级与回退」）。
 
 ## 4. 在位热更新（有失败保护，谨慎）
 

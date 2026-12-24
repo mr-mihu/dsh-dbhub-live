@@ -18,8 +18,8 @@ import { cliEnv, npmInvocation } from './cli-install.mjs'
 import { readTarballPackage } from './artifact.mjs'
 import { httpGet, httpPost, safeParse } from './probe.mjs'
 
-/** The release most likely still installed in the wild when this repo upgrades. */
-export const DEFAULT_BASELINE = '5.2.0'
+/** The previous formal release: the baseline a user upgrading to this release comes from. */
+export const DEFAULT_BASELINE = '6.2.0'
 
 /** Where downloaded baselines live (inside the ignored work dir, never committed). */
 export const BASELINES_DIR = path.join(ARTIFACTS_DIR, 'baselines')
@@ -153,9 +153,12 @@ export async function waitForRows({ base, cookie, expected, timeoutMs = 45_000, 
  *
  * Two connections in the current workspace, one read-only and one behind an SSH
  * tunnel, both with a password INLINE in the DSN — exactly what pre-6.0 builds
- * wrote. Plus two prefs so the settings store is known-populated before the
- * upgrade. Nothing here knows the new build's storage format on purpose: the data
- * must be produced by the baseline, not by the artifact under test.
+ * wrote. Plus one preference so the settings store is known-populated before the
+ * upgrade. (The old `updateIntervalDays` was deliberately removed in 6.2; a
+ * baseline that still has it is allowed to ignore the field, and the current
+ * build is not expected to keep it.) Nothing here knows the new build's storage
+ * format on purpose: the data must be produced by the baseline, not by the
+ * artifact under test.
  */
 export async function seedOldData({ base, cookie, logFile }) {
   const mkDsn = (database) => `mysql://ops:${SEED_PASSWORD}@127.0.0.1:1/${database}`
@@ -182,7 +185,7 @@ export async function seedOldData({ base, cookie, logFile }) {
     applied.push(op.env)
   }
 
-  const options = await httpPost(`${base}/api/dsh-dbhub-live/options`, { updateIntervalDays: 3, showSidebarEntry: false }, { cookie })
+  const options = await httpPost(`${base}/api/dsh-dbhub-live/options`, { showSidebarEntry: false }, { cookie })
   const optionsJson = safeParse(options.body)
   if (options.status !== 200 || !optionsJson?.ok) {
     throw new Error(`seed: POST /options failed (HTTP ${options.status}): ${String(options.body).slice(0, 300)}`)
@@ -199,7 +202,7 @@ export async function seedOldData({ base, cookie, logFile }) {
   return {
     ops: applied,
     rows: rows.map(rowSignature),
-    prefs: { updateIntervalDays: 3, showSidebarEntry: false },
+    prefs: { showSidebarEntry: false },
   }
 }
 

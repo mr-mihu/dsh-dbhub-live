@@ -1,6 +1,6 @@
 {
   "name": "dsh-dbhub-live",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "description": "DSH 数据库 MCP 插件：把 DBHub 接入 DeepSeek Harness，让 AI 在对话里直接查询 MySQL / PostgreSQL / MariaDB / SQLite / SQL Server。",
   "type": "module",
   "main": "lib/index.mjs",
@@ -61,7 +61,16 @@
     },
     "compatibility": {
       "dshReleases": {
-        "0.2.1-rc.2": "compatible"
+        "0.2.1-rc.5": "compatible",
+        "0.2.2-rc.5": "compatible",
+        "0.2.3-alpha.4": "compatible",
+        "0.3.0-rc.1": "compatible",
+        "0.3.0-rc.2": "compatible",
+        "0.3.0-rc.3": "compatible",
+        "0.3.0-rc.4": "compatible",
+        "0.3.0-rc.5": "compatible",
+        "0.3.0-alpha.1": "compatible",
+        "0.4.0-alpha.1": "compatible"
       }
     }
   },
