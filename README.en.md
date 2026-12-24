@@ -94,16 +94,16 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 
 | DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0.2.1` | `0.2.1-rc.5` | modern | 3.1s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.2.2` | `0.2.2-rc.5` | modern | 3.5s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.2.3` | `0.2.3-alpha.4` | modern | 4.7s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.3.0` | `0.3.0-alpha.1` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.3.0` | `0.3.0-rc.1` | modern | 4.7s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.3.0` | `0.3.0-rc.2` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.3.0` | `0.3.0-rc.3` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.3.0` | `0.3.0-rc.4` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.3.0` | `0.3.0-rc.5` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
-| `0.4.0-alpha.1` | `0.4.0-alpha.1` | modern | 5.8s | 21 | ✅ pass | 2026-12-24 · 00bdd56d |
+| `0.2.1` | `0.2.1-rc.5` | modern | 3.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.2.2` | `0.2.2-rc.5` | modern | 3.5s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.2.3` | `0.2.3-alpha.4` | modern | 4.5s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.3.0` | `0.3.0-alpha.1` | modern | 5.2s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.3.0` | `0.3.0-rc.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.3.0` | `0.3.0-rc.2` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.3.0` | `0.3.0-rc.3` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.3.0` | `0.3.0-rc.4` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.3.0` | `0.3.0-rc.5` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.4.0-alpha.1` | `0.4.0-alpha.1` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
 
 </details>
 
