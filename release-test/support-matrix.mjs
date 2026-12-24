@@ -26,7 +26,7 @@ import path from 'node:path'
 import { REPO_ROOT, readJson } from './lib/util.mjs'
 import { loadMatrix, matrixClaimWarnings, matrixHash, versionTitle } from './lib/matrix.mjs'
 import { packageMeta } from './lib/artifact.mjs'
-import { latestRun, listRuns } from './lib/runs.mjs'
+import { listRuns } from './lib/runs.mjs'
 import { loadVerdict } from './lib/verdict.mjs'
 import { compareVersions } from './lib/semver.mjs'
 
@@ -90,9 +90,13 @@ const claims = matrixClaimWarnings(matrix)
  * @returns the summary, or null when there is nothing to distil.
  */
 function collectEvidence() {
-  const runs = listRuns()
+  // The shipped support table is the cold-install gate. Upgrade-tier reports
+  // are complementary evidence: they start from an older artifact, so they
+  // must never replace the table that says whether this build installs cleanly
+  // (the same split preflight makes with latestRunOfMode).
+  const runs = listRuns().filter((run) => (run.report?.mode ?? 'install') === 'install')
   if (runs.length === 0) return null
-  const latest = latestRun()
+  const latest = runs.at(-1) ?? null
   // Newest evidence per version: status + timing + provenance.
   const targets = {}
   for (const target of matrix.targets) {
