@@ -33,16 +33,16 @@ jobs:
       sha: ${{ steps.target.outputs.sha }}
       should_run: ${{ steps.gate.outputs.should_run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # GitHub only schedules the copy of this workflow on the default
           # branch (main), while current fixes and the support matrix live on
           # dev until the next release. Scheduled runs therefore test dev;
           # manual dispatch tests whichever ref it was started on.
           ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Resolve checked-out commit and newest published DSH version
         id: target
         run: |
@@ -50,7 +50,7 @@ jobs:
           echo "version=$(node release-test/latest-dsh.mjs)" >> "$GITHUB_OUTPUT"
       - name: Restore last successful check marker
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .release-test/last-check.json
           key: release-matrix-${{ steps.target.outputs.sha }}-${{ steps.target.outputs.version }}
@@ -82,12 +82,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       # `dsh plugin add` (the real install path exercised with --provision cli
       # below) drives pnpm. GitHub's hosted runner has no pnpm on PATH, so
       # without this every DSH version fails at provisioning with exit 127.
@@ -98,7 +98,7 @@ jobs:
       # Pre-install the declared CLIs for the release harness; a brand-new
       # version not yet in matrix.json falls back to npm inside the harness.
       - name: Pre-install pinned DSH CLIs with mise (no activation)
-        uses: jdx/mise-action@v2
+        uses: jdx/mise-action@v5
         with:
           working_directory: release-test
           install: true
@@ -122,7 +122,7 @@ jobs:
           --provision cli --cli-source auto
       - name: Upload evidence and report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-matrix-report
           path: .release-test/reports/
@@ -133,7 +133,7 @@ jobs:
           mkdir -p .release-test
           printf '{"commit":"%s","dsh":"%s"}\n' "${{ needs.check.outputs.sha }}" "${{ needs.check.outputs.latest }}" > .release-test/last-check.json
       - name: Save checked marker
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .release-test/last-check.json
           key: release-matrix-${{ needs.check.outputs.sha }}-${{ needs.check.outputs.latest }}
