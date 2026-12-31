@@ -161,7 +161,7 @@ tools.mjs      4 个工具的定义与注册；configure 对话优先（missing 
 test/            node:test 单测（纯逻辑 + bridge/客户端契约 + 零知识泄漏门）
 scripts/         desensitize.config.mjs(槽位表=单一事实源) / desensitize-check.mjs / docs-check.mjs / render-check.mjs / release-preflight.mjs
 release-test/    版本矩阵实测：matrix.json(唯一声明) / run.mjs / support-matrix.mjs / mise.toml
-.github/         workflows/quality.yml(CI gate) + release-matrix.yml(每周定时在 dev 上跑 declared 矩阵) + version-watch.yml(版本漂移提醒)
+.github/         workflows/quality.yml(CI gate) + release-matrix.yml(每周定时在 dev 上只测最新 DSH 版本，无变化跳过) + version-watch.yml(版本漂移提醒)
 doc/             REQUIREMENTS.md / ARCHITECTURE.md / DEVELOPMENT.md / CLIENT.md / RELEASE.md / DESENSITIZE.md / SUPPORT-MATRIX.md / images/
                  + 本地文档(PLAN-*、implementation-notes、RELEASE-NOTES-*，均 gitignore 排除)
 ```
