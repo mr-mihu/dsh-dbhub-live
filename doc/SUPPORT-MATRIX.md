@@ -5,7 +5,7 @@
 > `.release-test/reports/` 只被 `--write` 读取一次并蒸馏成上面这份摘要，渲染不依赖本机目录，所以干净检出也能复现。
 > 重新生成：`node release-test/support-matrix.mjs --write`　校验结构：`--check`　校验证据是否过期（仅本机有报告时）：`--check-evidence`
 
-- 插件版本：`6.3.1-dev.1`
+- 插件版本：`6.3.1-dev.2`
 - 矩阵指纹：`e4fddca9b96d`（证据摘要按当前矩阵盖章；增减 target 后必须重跑 `--write`）
 - 最近一次完整测试：`20261231-143832-e4fddc`（2026-12-31T06:41:22.927Z，green）
 - 最近一次 AI 判定：pass — dsh-dbhub-live maintainer (agent) @ 2026-12-31T06:41:50.834Z
