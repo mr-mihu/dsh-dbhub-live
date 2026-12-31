@@ -32,7 +32,7 @@ npm run release:preflight     # 闸门：报告新鲜 + tree 一致 + 矩阵未�
 上面的 `declared` 矩阵测的是**全新安装**（干净 home）：它能证明「新包装上去能跑」，证明不了「用过旧版、有数据的机器升上来会不会坏」。商店里真实用户的机器都是后者，所以另有一个档位**模拟升级**：
 
 ```powershell
-# 全部声明版本，基线默认 6.2.0（上一正式版；缺了就从 npm 拉一次并缓存）
+# 全部声明版本，基线默认 6.3.0（上一正式版；缺了就从 npm 拉一次并缓存）
 node release-test/run.mjs --tier upgrade
 
 # 上一版 → 这一版（上一版还没发也行：用 --baseline-tarball <file>）
@@ -44,7 +44,7 @@ node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
 
 每个目标跑两段：
 
-1. **装旧版**（`--baseline <version>`，默认 `6.2.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改 `showSidebarEntry` 偏好。（`updateIntervalDays` 是旧版字段，6.2 起已从当前插件移除，不再作为升级必须保留的偏好。）
+1. **装旧版**（`--baseline <version>`，默认 `6.3.0`；也可 `--baseline-tarball <file>`）到隔离 home，boot 一次，**用旧版自己的 HTTP 接口造真实旧数据**：两条连接（一条只读、一条 SSH 隧道，DSN 里都带口令）+ 改 `showSidebarEntry` 偏好。（`updateIntervalDays` 是旧版字段，6.2 起已从当前插件移除，不再作为升级必须保留的偏好。）
 2. **就地升级**到被测产物（同一条 `dsh plugin add` 路径，同一 home），再 boot 一次，然后跑**既有全套探针**（界面/通道是否还正常）+ 升级专属断言。
 
 升级专属断言（都在 `report.json` 的 `targets[].upgrade` 里）：

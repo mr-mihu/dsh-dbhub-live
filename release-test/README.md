@@ -68,7 +68,7 @@ node release-test/run.mjs --tarball ..\dsh-dbhub-live-5.1.0.tgz   # 测一个已
 `declared` 档测的是**全新安装**（干净 home）。真实用户的机器是「装过旧版、有数据」，升级到新版会不会丢东西、会不会还在跑旧包，只有**真升级一次**才知道：
 
 ```powershell
-node release-test/run.mjs --tier upgrade                        # 全部声明版本，基线默认 6.2.0（上一正式版）
+node release-test/run.mjs --tier upgrade                        # 全部声明版本，基线默认 6.3.0（上一正式版）
 node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
   --tarball .qa/dsh-dbhub-live-6.0.0-rc.6.tgz --baseline 6.0.0-rc.5
 ```

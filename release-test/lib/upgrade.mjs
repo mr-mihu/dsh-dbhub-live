@@ -19,7 +19,7 @@ import { readTarballPackage } from './artifact.mjs'
 import { httpGet, httpPost, safeParse } from './probe.mjs'
 
 /** The previous formal release: the baseline a user upgrading to this release comes from. */
-export const DEFAULT_BASELINE = '6.2.0'
+export const DEFAULT_BASELINE = '6.3.0'
 
 /** Where downloaded baselines live (inside the ignored work dir, never committed). */
 export const BASELINES_DIR = path.join(ARTIFACTS_DIR, 'baselines')
