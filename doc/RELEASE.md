@@ -11,7 +11,7 @@
 mise -C release-test install  # 一次性预装矩阵里的全部 DSH 版本（不激活；没 mise 可跳过，测试会自动回退 npm）
 npm run test:release          # declared 矩阵：钉版 CLI + 隔离 DSH_HOME + 真实 dsh web + HTTP/日志探针
 npm run test:release:all      # 连 advisory 观察项一起跑
-node release-test/run.mjs --only 0.3.0-rc.2   # 只跑一个版本（调试用，不能当发版依据）
+node release-test/run.mjs --only 0.4.0-rc.2   # 只跑一个版本（调试用，不能当发版依据）
 npm run support:matrix        # 重新生成 doc/SUPPORT-MATRIX.md（矩阵或证据变了就重生成；会先刷新证据摘要）
 npm run support:check         # 校验结构：生成物 vs 已提交的 matrix.json + evidence-summary.json（CI 用）
 npm run support:evidence      # 校验证据摘要是否落后于本机 .release-test/reports（没有报告就跳过）
@@ -36,8 +36,8 @@ npm run release:preflight     # 闸门：报告新鲜 + tree 一致 + 矩阵未�
 node release-test/run.mjs --tier upgrade
 
 # 上一版 → 这一版（上一版还没发也行：用 --baseline-tarball <file>）
-node release-test/run.mjs --tier upgrade --only 0.2.2-rc.2 `
-  --tarball .qa/dsh-dbhub-live-6.0.0-rc.6.tgz --baseline 6.0.0-rc.5
+node release-test/run.mjs --tier upgrade --only 0.4.0-rc.2 `
+  --tarball .qa/dsh-dbhub-live-6.3.1.tgz --baseline 6.3.0
 ```
 
 > 没有对应的 npm script，这是故意的：升级档只在发版前手动跑，不该出现在 `prepublishOnly` 的默认链路里（每个目标两次启动，很慢）。
@@ -159,7 +159,7 @@ gh release create vX.Y.Z --latest --title "vX.Y.Z" --notes-file <notes> .qa/dsh-
 
 测试版（`6.0.0-rc.1` 这类）**允许在矩阵跑之前发布**，发到 `dev` tag，绝不覆盖 `latest`：
 
-1. 本地四门禁 + `test:unit` + 在**最新预发布 harness**（当前 `0.3.0-rc.2`）上跑一次真实浏览器回归；
+1. 本地四门禁 + `test:unit` + 在**最新预发布 harness**（当前 `0.4.1-alpha.1`）上跑一次真实浏览器回归；
 2. `npm pack` 产物交给用户 `npm publish … --tag dev`（在目录里发时 `prepublishOnly` 会跑，证据类问题在预览版上只作警告）；成功后取回 registry 那一份，用 `gh release create --prerelease` 附上——**顺序仍是先 npm 后 GitHub**；
 3. **发完立刻**用 **registry 上的包**装到各声明版本上跑 `npm run test:release`，产出证据；
 4. 证据齐了再考虑 `x.y.z` 正式版（此时 `release:preflight` 对证据是硬阻断）。
@@ -205,7 +205,7 @@ gh release create vX.Y.Z --latest --title "vX.Y.Z" --notes-file <notes> .qa/dsh-
 
 ## 包内容
 
-`package.json` 的 `files` **只放运行时**：`lib`（含浏览器半 `client.js`）、`cordis.patch.yml`、`LICENSE`、两份 README（npm 页要渲染）、`package.json` 本身——实测 22 个文件 / 约 186 kB。文档、测试、门禁脚本、`release-test`、`AGENTS.md` 与截图**都不进包**（它们是仓库的开发资料，不是用户运行需要的东西）；`test:release` / `support:*` / `release:preflight` 这些命令因此在 tarball 里不可用，只能在工作树里跑。
+`package.json` 的 `files` **只放运行时**：`lib`（含浏览器半 `client.js`）、`cordis.patch.yml`、`LICENSE`、两份 README（npm 页要渲染）、`package.json` 本身——实测 24 个文件 / 约 287 kB。文档、测试、门禁脚本、`release-test`、`AGENTS.md` 与截图**都不进包**（它们是仓库的开发资料，不是用户运行需要的东西）；`test:release` / `support:*` / `release:preflight` 这些命令因此在 tarball 里不可用，只能在工作树里跑。
 
 README 里指向文档的链接一律用 GitHub 绝对地址（`blob/dev/doc/...`），截图用 `raw.githubusercontent.com/...`，这样 npm 页面上也能点开、看到图——相对链接在 tarball 里会断。`doc/SUPPORT-MATRIX.md` 是生成物（输入只有 `release-test/matrix.json` 与提交的 `evidence-summary.json`），只在仓库里阅读。
 

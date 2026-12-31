@@ -85,7 +85,7 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 <!-- release-test:versions:begin -->
 ## Supported version range
 
-**From DSH 0.3.0 (lines 0.3.0 / 0.4.0 / 0.4.1, prereleases included)** — 7 builds covered, verified (last verified 2026-12-31).
+**Supports DSH 0.2.1 and later**; verified coverage: 0.3.0 / 0.4.0 / 0.4.1 (3 lines, prereleases included; old lines use `0.3.0-rc.5` as baseline) — 7 builds covered, verified (last verified 2026-12-31).
 
 > Scope: historical lines (<= 0.3.x) keep only the newest supported 0.3.x build as their baseline (0.3.0-rc.5) and are not re-run every release; from 0.4.0 every prerelease build is its own entry with its own evidence, until a newer version number exists and the old line is merged with alpha/dev builds preferring the rc build. Titles normalize with the newer line while the tested-build column stays exact.
 

@@ -210,8 +210,8 @@ const allGreen = declared.every((t) => {
 
 const titleOf = (target) => versionTitle(target, declared)
 
-const zhRange = `**DSH ${lowestLine} 起（${versionLines.join(' / ')} 共 ${versionLines.length} 条版本线，含预发布）** — ${declared.length} 个构建已覆盖${allGreen ? '，实测通过' : '，尚未全部通过'}${latestDate ? `（最近验证 ${latestDate}）` : ''}。`
-const enRange = `**From DSH ${lowestLine} (lines ${versionLines.join(' / ')}, prereleases included)** — ${declared.length} builds covered${allGreen ? ', verified' : ', not all verified yet'}${latestDate ? ` (last verified ${latestDate})` : ''}.`
+const zhRange = `**DSH 0.2.1 起支持**；当前实测覆盖 ${versionLines.join(' / ')} 共 ${versionLines.length} 条版本线（含预发布，旧线以 \`${lowest}\` 为基线）— ${declared.length} 个构建已覆盖${allGreen ? '，实测通过' : '，尚未全部通过'}${latestDate ? `（最近验证 ${latestDate}）` : ''}。`
+const enRange = `**Supports DSH 0.2.1 and later**; verified coverage: ${versionLines.join(' / ')} (${versionLines.length} lines, prereleases included; old lines use \`${lowest}\` as baseline) — ${declared.length} builds covered${allGreen ? ', verified' : ', not all verified yet'}${latestDate ? ` (last verified ${latestDate})` : ''}.`
 
 const STATUS_ZH = { pass: '✅ 通过', warn: '⚠️ 通过（有告警）', fail: '❌ 失败', error: '💥 错误' }
 const STATUS_EN = { pass: '✅ pass', warn: '⚠️ pass with notes', fail: '❌ fail', error: '💥 error' }
@@ -287,7 +287,7 @@ const doc = `# 支持的 DSH 版本（发布测试矩阵）
 - 矩阵指纹：\`${matrixHashValue.slice(0, 12)}\`（证据摘要按当前矩阵盖章；增减 target 后必须重跑 \`--write\`）
 - 最近一次完整测试：${fullRun ? `\`${fullRun.runId}\`（${fullRun.generatedAt ?? '?'}，${fullRun.status ?? '?'}）` : '尚无完整矩阵运行'}
 - 最近一次 AI 判定：${verdictText}
-- 声明范围：${lowest} 起至 ${highest}（${versionLines.join(' / ')}，含预发布）
+- 最低支持：DSH 0.2.1（由 \`engines.dsh\` 强制）；矩阵实测覆盖：${lowest} 至 ${highest}（${versionLines.join(' / ')}，含预发布）
 
 ## 版本口径（2026-12-31 修订）
 

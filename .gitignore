@@ -29,7 +29,11 @@ node_modules/
 doc/PLAN-*.md
 doc/implementation-notes.md
 # Local release-notes drafts (GitHub release body source, never tracked).
+/RELEASE-NOTES-*.md
 doc/RELEASE-NOTES-*.md
+
+# Local idea scratchpad: not part of the repository or npm package.
+doc/IDEAS.md
 
 # local QA scratch (tarballs, npm cache, scripts)
 .qa/

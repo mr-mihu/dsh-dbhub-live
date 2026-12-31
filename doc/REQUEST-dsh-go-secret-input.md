@@ -2,7 +2,7 @@
 
 > 这份文件是给 [dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) 的 issue 草稿（功能请求），也是本插件的适配依据。dsh-Go 有「暂不接受外部 PR」的政策，所以这里只提需求、不附补丁。
 > 现状核对基于 dsh-Go `main` 的 `6db08d2e2`（App `1.1.0+1`）与 DSH `0.2.2-rc.3`。
-> 以下版本号是起草时的快照；本插件当前实测的支持版本以 [SUPPORT-MATRIX.md](SUPPORT-MATRIX.md) 为准（当前覆盖至 DSH 0.3.0-rc.2）。
+> 以下版本号是起草时的快照；本插件当前实测的支持版本以 [SUPPORT-MATRIX.md](SUPPORT-MATRIX.md) 为准。
 
 ## 一句话
 

@@ -193,16 +193,16 @@ release-test/
 
 ## 加一个版本 / 改声明
 
-**版本口径（2026-12 起，2026-12-16 修订 0.3.x）**：
+**版本口径（2026-12-31 修订）**：
 
-- **旧版本线（< 0.3.0）**：`major.minor.patch` 为单位，每个版本号只留一条，取该线最新构建（`0.2.2-rc.1` 与 `0.2.2-rc.2` 算同一个版本）。
-- **新版本线（>= 0.3.0）**：`npm view @deepseek-ai/dsh versions` 里出现的**每个构建**都覆盖，再加 dist-tag `latest`；**不过滤 alpha/rc**。同一个版本号的 `0.3.0-rc.1`、`0.3.0-rc.2` 各自一条、各自保留实测，不能用新 rc 覆盖旧 rc。
-- **标题归一**：新的版本号出现前（例如 `0.3.1` 还没出现），0.3.x 行的「DSH 版本」列保留完整构建名；等新版本号出现后，旧 `0.3.0` 行的标题才归一为 `0.3.0`，但每个 rc 的行、`实测构建` 与验证证据都继续保留（见 `lib/matrix.mjs` 的 `versionTitle`）。
-- 每行 `version` 是**实测的精确构建**，`line` 是它所属的 `major.minor.patch` 版本线；`line` 相同的多个 0.3.x target 合法，0.2.x 重复则会校验报错。
+- **历史版本线（≤ 0.3.x）**：旧版本已实测过，不再逐构建重跑；只保留最新支持的 0.3.x 构建 `0.3.0-rc.5` 作为旧版本基线。
+- **0.4.0 起**：`npm view @deepseek-ai/dsh versions` 里出现的**每个构建**都保留独立目标与证据（当前为 `0.4.0-alpha.1` 至 `0.4.0-rc.2` 与 `0.4.1-alpha.1`）；**不过滤 alpha/rc**。出现新的可合并版本号后再按「alpha/dev 并入 rc」的约定合并旧行。
+- **标题归一**：新的版本号出现后（例如 `0.4.1` 已出现），旧 `0.4.0` 行的标题归一为 `0.4.0`，`实测构建` 列与验证证据继续保留（见 `lib/matrix.mjs` 的 `versionTitle`）。
+- 每行 `version` 是**实测的精确构建**，`line` 是它所属的 `major.minor.patch` 版本线；`line` 相同的多个 0.4.0 target 合法；低于最低支持 0.2.1 的 target 会被校验拒绝。
 
 步骤：
 
-1. 改 `matrix.json` 的 `targets`：`line`（版本线）、`version`（旧线取该线最新构建；>=0.3.0 每个构建各列一条）、`tier`（declared/advisory）、`era`（config-form/modern）、`ui`（必须与 `lib/meta.mjs` 的最低支持版本门一致：>=0.2.1 为 modern；低于 0.2.1 的 target 会被校验拒绝）、`why`（依据：README / package.json / dist-tag）、`expect`（bridge/settingsNamespace/configForm 的 required/optional/absent；0.1.x 的 settings 命名空间通道已删除，settingsNamespace 应为 absent）。
+1. 改 `matrix.json` 的 `targets`：`line`（版本线）、`version`（历史线只留最新支持构建基线；0.4.0 起每个构建各列一条，合并旧线时 alpha/dev 并入 rc）、`tier`（declared/advisory）、`era`（config-form/modern）、`ui`（必须与 `lib/meta.mjs` 的最低支持版本门一致：>=0.2.1 为 modern；低于 0.2.1 的 target 会被校验拒绝）、`why`（依据：README / package.json / dist-tag）、`expect`（bridge/settingsNamespace/configForm 的 required/optional/absent；0.1.x 的 settings 命名空间通道已删除，settingsNamespace 应为 absent）。
 2. `node release-test/run.mjs selftest` —— 结构校验 + semver 规则自检。
 3. `node release-test/run.mjs --only <新版本>` 先单跑，确认期望通道没写错。
 4. `npm run test:release` 全量 + AI 判定。

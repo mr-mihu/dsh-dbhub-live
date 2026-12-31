@@ -163,5 +163,5 @@ scripts/         desensitize.config.mjs(槽位表=单一事实源) / desensitize
 release-test/    版本矩阵实测：matrix.json(唯一声明) / run.mjs / support-matrix.mjs / mise.toml
 .github/         workflows/quality.yml(CI gate) + release-matrix.yml(每周定时在 dev 上只测最新 DSH 版本，无变化跳过) + version-watch.yml(版本漂移提醒)
 doc/             REQUIREMENTS.md / ARCHITECTURE.md / DEVELOPMENT.md / CLIENT.md / RELEASE.md / DESENSITIZE.md / SUPPORT-MATRIX.md / images/
-                 + 本地文档(PLAN-*、implementation-notes、RELEASE-NOTES-*，均 gitignore 排除)
+                 + 本地文档(PLAN-*、implementation-notes、RELEASE-NOTES-*、IDEAS.md，均 gitignore 排除，不入库)
 ```

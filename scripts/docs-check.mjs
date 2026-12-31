@@ -82,7 +82,7 @@ function readDoc(absPath) {
 // Local-only drafts are gitignored and never shipped (see package.json `files`
 // and .gitignore), so the gate stays deterministic between a working copy and a
 // clean CI checkout by scanning only documented, distributable documents.
-const LOCAL_DOC_RE = /^(PLAN-.*\.md|implementation-notes\.md|RELEASE-NOTES-.*\.md)$/
+const LOCAL_DOC_RE = /^(PLAN-.*\.md|implementation-notes\.md|RELEASE-NOTES-.*\.md|IDEAS\.md)$/
 
 const scanned = [...ENTRY_DOCS]
 const docDirAbs = join(ROOT, DOC_DIR)
