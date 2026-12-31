@@ -94,13 +94,13 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 
 | DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0.3.0` | `0.3.0-rc.5` | modern | 5.1s | 21 | ✅ pass | 2026-12-31 · 3f051751 |
-| `0.4.0` | `0.4.0-alpha.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 3f051751 |
-| `0.4.0` | `0.4.0-alpha.2` | modern | 3.1s | 21 | ✅ pass | 2026-12-31 · 3f051751 |
-| `0.4.0` | `0.4.0-alpha.3` | modern | 3.1s | 21 | ✅ pass | 2026-12-31 · 3f051751 |
-| `0.4.0` | `0.4.0-rc.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 3f051751 |
-| `0.4.0` | `0.4.0-rc.2` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 3f051751 |
-| `0.4.1-alpha.1` | `0.4.1-alpha.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 3f051751 |
+| `0.3.0` | `0.3.0-rc.5` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 80a4bda0 |
+| `0.4.0` | `0.4.0-alpha.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 80a4bda0 |
+| `0.4.0` | `0.4.0-alpha.2` | modern | 3.3s | 21 | ✅ pass | 2026-12-31 · 80a4bda0 |
+| `0.4.0` | `0.4.0-alpha.3` | modern | 3.3s | 21 | ✅ pass | 2026-12-31 · 80a4bda0 |
+| `0.4.0` | `0.4.0-rc.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 80a4bda0 |
+| `0.4.0` | `0.4.0-rc.2` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 80a4bda0 |
+| `0.4.1-alpha.1` | `0.4.1-alpha.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-31 · 80a4bda0 |
 
 </details>
 
