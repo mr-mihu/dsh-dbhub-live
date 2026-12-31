@@ -1,7 +1,7 @@
 # dsh-dbhub-live 需求事实记录
 
 > 本文只记录「产品必须满足什么」的**需求事实**（概念层面），不含实现细节；开发实现说明见 `AGENTS.md`，用户安装使用见 `README.md`。
-> 版本基线：6.3.0（最近一次正式发布）。6.2 固定 dbhub 运行时并在设置页提供一键安装；6.3 新增对话优先配置（R99–R107）与插件详情页 / 启用引导卡的一键安装入口。
+> 版本基线：6.3.1（最近一次正式发布）。6.2 固定 dbhub 运行时并在设置页提供一键安装；6.3 新增对话优先配置（R99–R107）与插件详情页 / 启用引导卡的一键安装入口；6.3.1 修复 DSH 0.4.x 的 timer 服务键迁移与 workspace v3 兼容。
 > 历史迭代：5.1 迭代已发布：在 5.0 的零知识凭据 + 一次性进程执行 + dsh 双栈配置页之上，新增环境级只读、手动 SSH 隧道、侧边栏入口开关（与启用状态取交集）、SSH 层独立连通性测试、连接测试分层诊断，以及连接测试快路径。
 > 5.2 迭代（测试版 5.2.0-dev.1，正式版目标 5.2.0）：为配置页补上**版本展示与更新检查**（页头当前版本 + 低调的「↑ 可升级到 <latest>」文字链接 + 检查更新按钮；npm registry 为主、GitHub Releases 兜底）与**三套响应式布局**（弹窗 / 宽屏整页 / 手机小屏），把设置收进宽屏页、把只读开关放到连接行内，并补上**桌面端**（desktop profile + 可视化插件页）的安装/更新路径。自 5.2 起插件只支持 **DSH 0.2.1+**（含预发布版），0.1.x 不再支持；最低版本由 `engines.dsh` 在安装期强制，插件不再自行判版本或显示「版本过旧」卡片。
 > 该迭代范围：5.1 见第四节 R66、第五节 R67、第十节 R43/R44/R56-R58、第十一节 R49/R68、第十二节 R59-R65/R69 与第十三节 R70；5.2 见第十节 R73-R79；6.0 见第十五节 R80-R83 与第十二节 R84、第十六节 R85。
@@ -182,7 +182,7 @@
 
 > 本节沉淀发布物的边界：业务需求以本文为准，用户安装使用以 `README.md` 为准，开发过程记录不随包分发。
 
-- R70. 发布包（npm 包）必须且只包含运行与自证所需内容：`lib`（含浏览器半 `client.js`）、`cordis.patch.yml`、两份 README（`README.md` 与 `README.en.md`，npm 页要渲染）、`LICENSE` 与 `package.json` 本身（实测 22 个文件 / 约 186 kB）。**开发资料一律不进包**：`doc/`、`test/`、`scripts/`、`release-test/`、`AGENTS.md`、截图都不随包；README 里的文档链接用 GitHub 绝对地址、截图用 raw 地址，保证 npm 页面上可点可看（`npm run check:docs` 守这条：两份 README 里若出现相对 `doc/` 链接，目标必须在 `files` 里）。`PLAN-*.md`、`implementation-notes.md`、`RELEASE-NOTES-*.md` 与 `IDEAS.md` 是**本地开发记录/想法池**：既不纳入版本控制（由忽略规则排除）、也不在发布清单里，因此永不随包分发，不得把过程性文档当作产品交付物。`release-test/evidence-summary.json` 是证据摘要（随包提交），`.release-test/`（报告、缓存、隔离 home）永不随包。
+- R70. 发布包（npm 包）必须且只包含运行与自证所需内容：`lib`（含浏览器半 `client.js`）、`cordis.patch.yml`、两份 README（`README.md` 与 `README.en.md`，npm 页要渲染）、`LICENSE` 与 `package.json` 本身（实测 24 个文件 / 约 287 kB）。**开发资料一律不进包**：`doc/`、`test/`、`scripts/`、`release-test/`、`AGENTS.md`、截图都不随包；README 里的文档链接用 GitHub 绝对地址、截图用 raw 地址，保证 npm 页面上可点可看（`npm run check:docs` 守这条：两份 README 里若出现相对 `doc/` 链接，目标必须在 `files` 里）。`PLAN-*.md`、`implementation-notes.md`、`RELEASE-NOTES-*.md` 与 `IDEAS.md` 是**本地开发记录/想法池**：既不纳入版本控制（由忽略规则排除）、也不在发布清单里，因此永不随包分发，不得把过程性文档当作产品交付物。`release-test/evidence-summary.json` 是证据摘要（随包提交），`.release-test/`（报告、缓存、隔离 home）永不随包。
 
 ## 十四、模型侧数据库访问策略（提示词约束）
 
