@@ -1,22 +1,29 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T06:32:05.841Z",
+  "generatedAt": "2026-12-31T06:41:55.881Z",
   "pluginVersion": "6.3.1-dev.1",
   "matrixHash": "e4fddca9b96de45a864b774adebd20e9c35d399054442a6a561352ba192bc3a5",
-  "fullRun": null,
+  "fullRun": {
+    "runId": "20261231-143832-e4fddc",
+    "generatedAt": "2026-12-31T06:41:22.927Z",
+    "status": "green"
+  },
   "verdict": {
-    "state": "none"
+    "state": "complete",
+    "overall": "pass",
+    "reviewer": "dsh-dbhub-live maintainer (agent)",
+    "reviewedAt": "2026-12-31T06:41:50.834Z"
   },
   "targets": {
     "0.3.0-rc.5": {
-      "runId": "20261224-081144-d1067f",
-      "generatedAt": "2026-12-24T00:13:03.439Z",
+      "runId": "20261231-143832-e4fddc",
+      "generatedAt": "2026-12-31T06:41:22.927Z",
       "status": "pass",
       "provisionMode": "cli",
       "cliSource": "mise",
-      "readyMs": 4921,
-      "pluginVersion": "6.3.0",
-      "commit": "bf905c37",
+      "readyMs": 23215,
+      "pluginVersion": "6.3.1-dev.1",
+      "commit": "fcb94dc5",
       "counts": {
         "pass": 21,
         "fail": 0,
@@ -26,14 +33,99 @@
       }
     },
     "0.4.0-alpha.1": {
-      "runId": "20261224-081144-d1067f",
-      "generatedAt": "2026-12-24T00:13:03.439Z",
+      "runId": "20261231-143832-e4fddc",
+      "generatedAt": "2026-12-31T06:41:22.927Z",
       "status": "pass",
       "provisionMode": "cli",
       "cliSource": "mise",
-      "readyMs": 5128,
-      "pluginVersion": "6.3.0",
-      "commit": "bf905c37",
+      "readyMs": 28964,
+      "pluginVersion": "6.3.1-dev.1",
+      "commit": "fcb94dc5",
+      "counts": {
+        "pass": 21,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "info": 2
+      }
+    },
+    "0.4.0-alpha.2": {
+      "runId": "20261231-143832-e4fddc",
+      "generatedAt": "2026-12-31T06:41:22.927Z",
+      "status": "pass",
+      "provisionMode": "cli",
+      "cliSource": "npm",
+      "readyMs": 3264,
+      "pluginVersion": "6.3.1-dev.1",
+      "commit": "fcb94dc5",
+      "counts": {
+        "pass": 21,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "info": 2
+      }
+    },
+    "0.4.0-alpha.3": {
+      "runId": "20261231-143832-e4fddc",
+      "generatedAt": "2026-12-31T06:41:22.927Z",
+      "status": "pass",
+      "provisionMode": "cli",
+      "cliSource": "npm",
+      "readyMs": 3269,
+      "pluginVersion": "6.3.1-dev.1",
+      "commit": "fcb94dc5",
+      "counts": {
+        "pass": 21,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "info": 2
+      }
+    },
+    "0.4.0-rc.1": {
+      "runId": "20261231-143832-e4fddc",
+      "generatedAt": "2026-12-31T06:41:22.927Z",
+      "status": "pass",
+      "provisionMode": "cli",
+      "cliSource": "mise",
+      "readyMs": 16713,
+      "pluginVersion": "6.3.1-dev.1",
+      "commit": "fcb94dc5",
+      "counts": {
+        "pass": 21,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "info": 2
+      }
+    },
+    "0.4.0-rc.2": {
+      "runId": "20261231-143832-e4fddc",
+      "generatedAt": "2026-12-31T06:41:22.927Z",
+      "status": "pass",
+      "provisionMode": "cli",
+      "cliSource": "mise",
+      "readyMs": 16156,
+      "pluginVersion": "6.3.1-dev.1",
+      "commit": "fcb94dc5",
+      "counts": {
+        "pass": 21,
+        "fail": 0,
+        "warn": 0,
+        "skip": 0,
+        "info": 2
+      }
+    },
+    "0.4.1-alpha.1": {
+      "runId": "20261231-143832-e4fddc",
+      "generatedAt": "2026-12-31T06:41:22.927Z",
+      "status": "pass",
+      "provisionMode": "cli",
+      "cliSource": "mise",
+      "readyMs": 14451,
+      "pluginVersion": "6.3.1-dev.1",
+      "commit": "fcb94dc5",
       "counts": {
         "pass": 21,
         "fail": 0,

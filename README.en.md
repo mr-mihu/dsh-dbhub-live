@@ -85,7 +85,7 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 <!-- release-test:versions:begin -->
 ## Supported version range
 
-**From DSH 0.3.0 (lines 0.3.0 / 0.4.0 / 0.4.1, prereleases included)** — 7 builds covered, not all verified yet (last verified 2026-12-24).
+**From DSH 0.3.0 (lines 0.3.0 / 0.4.0 / 0.4.1, prereleases included)** — 7 builds covered, verified (last verified 2026-12-31).
 
 > Scope: historical lines (<= 0.3.x) keep only the newest supported 0.3.x build as their baseline (0.3.0-rc.5) and are not re-run every release; from 0.4.0 every prerelease build is its own entry with its own evidence, until a newer version number exists and the old line is merged with alpha/dev builds preferring the rc build. Titles normalize with the newer line while the tested-build column stays exact.
 
@@ -94,13 +94,13 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 
 | DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0.3.0` | `0.3.0-rc.5` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.4.0` | `0.4.0-alpha.1` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.4.0` | `0.4.0-alpha.2` | modern | — | — | — | 未验证 |
-| `0.4.0` | `0.4.0-alpha.3` | modern | — | — | — | 未验证 |
-| `0.4.0` | `0.4.0-rc.1` | modern | — | — | — | 未验证 |
-| `0.4.0` | `0.4.0-rc.2` | modern | — | — | — | 未验证 |
-| `0.4.1-alpha.1` | `0.4.1-alpha.1` | modern | — | — | — | 未验证 |
+| `0.3.0` | `0.3.0-rc.5` | modern | 23.2s | 21 | ✅ pass | 2026-12-31 · fcb94dc5 |
+| `0.4.0` | `0.4.0-alpha.1` | modern | 29.0s | 21 | ✅ pass | 2026-12-31 · fcb94dc5 |
+| `0.4.0` | `0.4.0-alpha.2` | modern | 3.3s | 21 | ✅ pass | 2026-12-31 · fcb94dc5 |
+| `0.4.0` | `0.4.0-alpha.3` | modern | 3.3s | 21 | ✅ pass | 2026-12-31 · fcb94dc5 |
+| `0.4.0` | `0.4.0-rc.1` | modern | 16.7s | 21 | ✅ pass | 2026-12-31 · fcb94dc5 |
+| `0.4.0` | `0.4.0-rc.2` | modern | 16.2s | 21 | ✅ pass | 2026-12-31 · fcb94dc5 |
+| `0.4.1-alpha.1` | `0.4.1-alpha.1` | modern | 14.5s | 21 | ✅ pass | 2026-12-31 · fcb94dc5 |
 
 </details>
 
