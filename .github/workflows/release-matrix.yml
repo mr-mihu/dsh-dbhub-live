@@ -1,39 +1,93 @@
 name: Release matrix
 
-# Per-version web testing against real @deepseek-ai/dsh releases.
+# Weekly compatibility check against the NEWEST published @deepseek-ai/dsh.
 #
-# Advisory on purpose: it runs where the network and Node are available, but the
-# release decision is made locally by `npm run release:preflight` plus an AI
-# review of the evidence. Wiring this as a required check would block on
-# registry outages and on dbhub provisioning, neither of which the contributor
-# controls.
+# The check is deliberately lightweight:
+#   - scheduled runs test only the newest published DSH version (not the whole
+#     support matrix) on dev;
+#   - a cache marker keyed by <checked-out commit SHA> + <newest DSH version>
+#     makes a week with no new DSH release and no commit change a no-op;
+#   - a new DSH version not yet in matrix.json is added to the CI workspace
+#     only, so the run reports compatibility before a human updates the
+#     committed support matrix.
+# Manual workflow_dispatch always runs the latest-version check.
 on:
   workflow_dispatch:
-    inputs:
-      tier:
-        description: 'declared (blocking set) or advisory'
-        required: false
-        default: declared
   schedule:
     # Weekly drift check: a new DSH release should show up as a matrix gap.
     - cron: '17 3 * * 1'
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: release-matrix-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      latest: ${{ steps.target.outputs.version }}
+      sha: ${{ steps.target.outputs.sha }}
+      should_run: ${{ steps.gate.outputs.should_run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # GitHub only schedules the copy of this workflow on the default
+          # branch (main), while current fixes and the support matrix live on
+          # dev until the next release. Scheduled runs therefore test dev;
+          # manual dispatch tests whichever ref it was started on.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Resolve checked-out commit and newest published DSH version
+        id: target
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=$(node release-test/latest-dsh.mjs)" >> "$GITHUB_OUTPUT"
+      - name: Restore last successful check marker
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .release-test/last-check.json
+          key: release-matrix-${{ steps.target.outputs.sha }}-${{ steps.target.outputs.version }}
+      - name: Decide whether the latest DSH version needs a run
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Manual dispatch: testing latest DSH ${{ steps.target.outputs.version }}."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ steps.cache.outputs.cache-hit }}" = "true" ]; then
+            echo "No new DSH release and no commit change since the last successful check; skipping."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New DSH release or changed commit detected; testing latest DSH ${{ steps.target.outputs.version }}."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Write summary
+        run: |
+          {
+            echo "### Release matrix check"
+            echo "- Checked-out commit: \`${{ steps.target.outputs.sha }}\`"
+            echo "- Newest published DSH: \`${{ steps.target.outputs.version }}\`"
+            echo "- Run latest-version test: ${{ steps.gate.outputs.should_run }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   matrix:
+    needs: check
+    if: needs.check.outputs.should_run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       # `dsh plugin add` (the real install path exercised with --provision cli
       # below) drives pnpm. GitHub's hosted runner has no pnpm on PATH, so
       # without this every DSH version fails at provisioning with exit 127.
@@ -41,33 +95,45 @@ jobs:
         uses: pnpm/action-setup@v6
         with:
           version: 12.20.0
-      # The harness has no runtime dependencies, so no install step is needed.
+      # Pre-install the declared CLIs for the release harness; a brand-new
+      # version not yet in matrix.json falls back to npm inside the harness.
       - name: Pre-install pinned DSH CLIs with mise (no activation)
-        uses: jdx/mise-action@v2
+        uses: jdx/mise-action@v5
         with:
           working_directory: release-test
           install: true
+      # The capability probe asserts that the plugin resolves dbhub and logs
+      # its version. Without dbhub on PATH the check is skipped with a warning.
+      - name: Install pinned dbhub for the capability probe
+        run: >-
+          npm install --global @bytebase/dbhub@2.2.0 mysql2 pg mssql mariadb
+          --omit=optional --ignore-scripts --no-audit --no-fund
       - name: Harness self-test and matrix validation
         run: |
           node release-test/run.mjs selftest
           node release-test/run.mjs matrix
-      # Structure: the generated documents must match the committed matrix and the
-      # committed evidence summary. This never reads .release-test/, so a clean
-      # checkout can always answer it.
       - name: Support matrix structure (generated docs vs committed inputs)
         run: node release-test/support-matrix.mjs --check
-      # Freshness: the committed evidence summary must still match the reports this
-      # job just produced. Self-skips when no .release-test/reports/ exists.
-      - name: Support matrix evidence table (local reports only)
-        run: node release-test/support-matrix.mjs --check-evidence
-      - name: Run the declared matrix against real DSH releases
-        run: node release-test/run.mjs --tier "${{ github.event.inputs.tier || 'declared' }}" --provision cli --cli-source mise
+      - name: Include the newest DSH version in the CI matrix
+        run: node release-test/ensure-latest-target.mjs "${{ needs.check.outputs.latest }}"
+      - name: Test the newest DSH version against the plugin
+        run: >-
+          node release-test/run.mjs --only "${{ needs.check.outputs.latest }}"
+          --provision cli --cli-source auto
       - name: Upload evidence and report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-matrix-report
-          path: |
-            .release-test/reports/
+          path: .release-test/reports/
           retention-days: 14
           if-no-files-found: warn
+      - name: Record successful check marker
+        run: |
+          mkdir -p .release-test
+          printf '{"commit":"%s","dsh":"%s"}\n' "${{ needs.check.outputs.sha }}" "${{ needs.check.outputs.latest }}" > .release-test/last-check.json
+      - name: Save checked marker
+        uses: actions/cache/save@v6
+        with:
+          path: .release-test/last-check.json
+          key: release-matrix-${{ needs.check.outputs.sha }}-${{ needs.check.outputs.latest }}
