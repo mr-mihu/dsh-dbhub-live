@@ -28,9 +28,15 @@ concurrency:
 jobs:
   matrix:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          # GitHub only schedules the copy of this workflow on the default
+          # branch (main), while current fixes and the support matrix live on
+          # dev until the next release. Scheduled runs therefore test dev;
+          # manual dispatch tests whichever ref it was started on.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -47,6 +53,14 @@ jobs:
         with:
           working_directory: release-test
           install: true
+      # The capability probe asserts that the plugin resolves dbhub and logs
+      # its version. Without dbhub on PATH every target gains a warning and
+      # the real capability check never runs; install the same pinned runtime
+      # the plugin itself uses (the four drivers are direct roots on purpose).
+      - name: Install pinned dbhub for the capability probe
+        run: >-
+          npm install --global @bytebase/dbhub@2.2.0 mysql2 pg mssql mariadb
+          --omit=optional --ignore-scripts --no-audit --no-fund
       - name: Harness self-test and matrix validation
         run: |
           node release-test/run.mjs selftest

@@ -85,25 +85,22 @@ The full statement lives in [the policy section](https://github.com/mr-mihu/dsh-
 <!-- release-test:versions:begin -->
 ## Supported version range
 
-**From DSH 0.2.1 (lines 0.2.1 / 0.2.2 / 0.2.3 / 0.3.0 / 0.4.0, prereleases included)** — 10 builds covered, verified (last verified 2026-12-24).
+**From DSH 0.3.0 (lines 0.3.0 / 0.4.0 / 0.4.1, prereleases included)** — 7 builds covered, not all verified yet (last verified 2026-12-24).
 
-> Scope: one entry per 0.2.x version number (newest build of the line); from 0.3.0 every rc / alpha build is its own entry with its own evidence. After a newer version number such as 0.3.1 exists, earlier 0.3.0 rows normalize their title to 0.3.0 while all rc detail remains.
+> Scope: historical lines (<= 0.3.x) keep only the newest supported 0.3.x build as their baseline (0.3.0-rc.5) and are not re-run every release; from 0.4.0 every prerelease build is its own entry with its own evidence, until a newer version number exists and the old line is merged with alpha/dev builds preferring the rc build. Titles normalize with the newer line while the tested-build column stays exact.
 
 <details>
 <summary>Per-version verification details (expand)</summary>
 
 | DSH version | Tested build | UI | Boot | Hard checks | Result | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0.2.1` | `0.2.1-rc.5` | modern | 3.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.2.2` | `0.2.2-rc.5` | modern | 3.5s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.2.3` | `0.2.3-alpha.4` | modern | 4.5s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.3.0` | `0.3.0-alpha.1` | modern | 5.2s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.3.0` | `0.3.0-rc.1` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.3.0` | `0.3.0-rc.2` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.3.0` | `0.3.0-rc.3` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.3.0` | `0.3.0-rc.4` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
 | `0.3.0` | `0.3.0-rc.5` | modern | 4.9s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
-| `0.4.0-alpha.1` | `0.4.0-alpha.1` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.4.0` | `0.4.0-alpha.1` | modern | 5.1s | 21 | ✅ pass | 2026-12-24 · bf905c37 |
+| `0.4.0` | `0.4.0-alpha.2` | modern | — | — | — | 未验证 |
+| `0.4.0` | `0.4.0-alpha.3` | modern | — | — | — | 未验证 |
+| `0.4.0` | `0.4.0-rc.1` | modern | — | — | — | 未验证 |
+| `0.4.0` | `0.4.0-rc.2` | modern | — | — | — | 未验证 |
+| `0.4.1-alpha.1` | `0.4.1-alpha.1` | modern | — | — | — | 未验证 |
 
 </details>
 
